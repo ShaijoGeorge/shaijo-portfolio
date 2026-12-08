@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { portfolioSource } from '../../lib/portfolioSource';
 import type { PublishedPortfolioData, SectionKey } from '../../types/portfolio';
+import { ActionLinkControl } from '../common/ActionLinkControl';
 import { Footer } from '../layout/Footer';
 import { Navbar } from '../layout/Navbar';
 import { PortfolioShell } from '../layout/PortfolioShell';
@@ -81,7 +82,10 @@ describe('PortfolioShell, Navbar, and Footer', () => {
     );
 
     const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
-    expect(within(primaryNav).queryByRole('link', { name: 'Work' })).not.toBeInTheDocument();
+    expect(within(primaryNav).getByRole('link', { name: 'Work' })).toHaveAttribute(
+      'href',
+      '#work',
+    );
     expect(within(primaryNav).queryByRole('link', { name: 'Experience' })).not.toBeInTheDocument();
     expect(within(primaryNav).queryByRole('link', { name: 'About' })).not.toBeInTheDocument();
     expect(within(primaryNav).queryByRole('link', { name: 'Skills' })).not.toBeInTheDocument();
@@ -93,7 +97,6 @@ describe('PortfolioShell, Navbar, and Footer', () => {
 
     const expandedRegistered = new Set<SectionKey>([
       ...DEFAULT_REGISTERED_SECTIONS,
-      'projects',
       'about',
     ]);
 
@@ -182,5 +185,114 @@ describe('PortfolioShell, Navbar, and Footer', () => {
     ).toBeInTheDocument();
     expect(within(footer).queryAllByRole('link')).toHaveLength(0);
     expect(DEFAULT_SECTION_REGISTRY.contact).toBeDefined();
+  });
+
+  it('closes mobile menu when viewport resizes to desktop width (>=768px)', async () => {
+    const data = await loadFixture();
+    const originalInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      writable: true,
+      value: 390,
+    });
+
+    try {
+      render(
+        <MemoryRouter>
+          <Navbar
+            siteSettings={data.siteSettings}
+            profile={data.profile}
+            navigation={data.navigation}
+            socialLinks={data.socialLinks}
+            sectionConfiguration={data.sectionConfiguration}
+            registeredSections={DEFAULT_REGISTERED_SECTIONS}
+          />
+        </MemoryRouter>,
+      );
+
+      const toggle = screen.getByRole('button', { name: 'Open navigation menu' });
+      fireEvent.click(toggle);
+      expect(screen.getByRole('navigation', { name: 'Mobile navigation' })).toBeInTheDocument();
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: 1024,
+      });
+      fireEvent(window, new Event('resize'));
+
+      expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', {
+        configurable: true,
+        writable: true,
+        value: originalInnerWidth,
+      });
+    }
+  });
+
+  it('keeps hook order stable in ActionLinkControl when transitioning between unsafe and valid destinations', () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <ActionLinkControl
+          destinationType="external"
+          destination="javascript:alert(1)"
+          openInNewTab
+        >
+          Dynamic Link
+        </ActionLinkControl>
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('link', { name: /Dynamic Link/i })).not.toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <ActionLinkControl
+          destinationType="internal"
+          destination="/projects/simplifythem"
+        >
+          Dynamic Link
+        </ActionLinkControl>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Dynamic Link' })).toHaveAttribute(
+      'href',
+      '/projects/simplifythem',
+    );
+
+    rerender(
+      <MemoryRouter>
+        <ActionLinkControl
+          destinationType="external"
+          destination="https://github.com/ShaijoGeorge"
+          openInNewTab
+        >
+          Dynamic Link
+        </ActionLinkControl>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Dynamic Link' })).toHaveAttribute(
+      'href',
+      'https://github.com/ShaijoGeorge',
+    );
+
+    rerender(
+      <MemoryRouter>
+        <ActionLinkControl
+          destinationType="external"
+          destination="javascript:alert(1)"
+          openInNewTab
+        >
+          Dynamic Link
+        </ActionLinkControl>
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('link', { name: /Dynamic Link/i })).not.toBeInTheDocument();
   });
 });

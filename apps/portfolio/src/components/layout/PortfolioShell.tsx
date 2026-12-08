@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import type { PublishedPortfolioData, ThemeTokens } from '../../types/portfolio';
 import {
   DEFAULT_SECTION_REGISTRY,
@@ -34,14 +35,39 @@ function buildThemeStyle(tokens: ThemeTokens): AllowedThemeCssProperties {
 export interface PortfolioShellProps {
   data: PublishedPortfolioData;
   sectionRegistry?: SectionRegistry;
+  children?: ReactNode;
 }
 
 export function PortfolioShell({
   data,
   sectionRegistry = DEFAULT_SECTION_REGISTRY,
+  children,
 }: PortfolioShellProps) {
   const registeredSections = getRegisteredSectionKeys(sectionRegistry);
   const themeStyle = buildThemeStyle(data.sectionConfiguration.theme.tokens);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (children !== undefined || !location.hash) {
+      return;
+    }
+
+    const targetId = location.hash.slice(1);
+    if (!targetId) {
+      return;
+    }
+
+    const target = document.getElementById(targetId);
+    if (target && typeof target.scrollIntoView === 'function') {
+      const prefersReducedMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  }, [children, location.hash, data]);
 
   return (
     <div
@@ -65,7 +91,11 @@ export function PortfolioShell({
       />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        <SectionRenderer data={data} registry={sectionRegistry} />
+        {children !== undefined ? (
+          children
+        ) : (
+          <SectionRenderer data={data} registry={sectionRegistry} />
+        )}
       </main>
 
       <Footer siteSettings={data.siteSettings} />

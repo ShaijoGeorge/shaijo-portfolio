@@ -44,12 +44,12 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
       expect(screen.getByRole('heading', { level: 3, name: focus.area })).toBeInTheDocument();
     }
 
-    // #work CTA is hidden because projects section is not registered yet
+    // #work CTA is shown when projects section is registered and enabled
     expect(
-      screen.queryByRole('link', { name: 'Explore case studies' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('link', { name: 'Explore case studies' }),
+    ).toHaveAttribute('href', '#work');
 
-    // Centered variant with missing portrait & registered projects CTA
+    // Centered variant with missing portrait & unregistered projects CTA
     const withoutPortrait: PublishedPortfolioData = {
       ...data,
       profile: {
@@ -57,17 +57,14 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
         portrait: undefined,
       },
     };
-    const withProjectsRegistered = new Set<SectionKey>([
-      ...DEFAULT_REGISTERED_SECTIONS,
-      'projects',
-    ]);
+    const withoutProjectsRegistered = new Set<SectionKey>(['hero', 'contact']);
 
     rerender(
       <MemoryRouter>
         <HeroSection
           data={withoutPortrait}
           config={{ key: 'hero', enabled: true, order: 0, layoutVariant: 'centered' }}
-          registeredSections={withProjectsRegistered}
+          registeredSections={withoutProjectsRegistered}
         />
       </MemoryRouter>,
     );
@@ -78,8 +75,8 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
     );
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Explore case studies' }),
-    ).toHaveAttribute('href', '#work');
+      screen.queryByRole('link', { name: 'Explore case studies' }),
+    ).not.toBeInTheDocument();
   });
 
   it('orders enabled sections, skips unregistered sections, and never renders disabled writing', async () => {
@@ -91,10 +88,12 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
       </MemoryRouter>,
     );
 
-    const sectionsDefault = Array.from(container.querySelectorAll('section'));
-    expect(sectionsDefault.map((s) => s.id)).toEqual(['top', 'contact']);
+    const topLevelSections = Array.from(
+      container.querySelectorAll(':scope > section'),
+    );
+    expect(topLevelSections.map((s) => s.id)).toEqual(['top', 'work', 'contact']);
     expect(document.getElementById('writing')).not.toBeInTheDocument();
-    expect(document.getElementById('work')).not.toBeInTheDocument();
+    expect(document.getElementById('experience')).not.toBeInTheDocument();
 
     // Swap hero & contact order and enable writing (still unregistered & disabled check)
     const reordered: PublishedPortfolioData = {
@@ -122,8 +121,10 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
       </MemoryRouter>,
     );
 
-    const sectionsReordered = Array.from(container.querySelectorAll('section'));
-    expect(sectionsReordered.map((s) => s.id)).toEqual(['contact', 'top']);
+    const sectionsReordered = Array.from(
+      container.querySelectorAll(':scope > section'),
+    );
+    expect(sectionsReordered.map((s) => s.id)).toEqual(['contact', 'work', 'top']);
   });
 
   it('renders ContactSection with #contact anchor, approved links only, and zero forms/emails', async () => {
