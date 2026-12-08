@@ -1,0 +1,73 @@
+import type { ComponentType } from 'react';
+import { getOrderedEnabledSections } from '../../lib/validatePortfolio';
+import type {
+  PublishedPortfolioData,
+  SectionConfigEntry,
+  SectionKey,
+} from '../../types/portfolio';
+import { ContactSection } from './ContactSection';
+import { HeroSection } from './HeroSection';
+
+export interface SectionRenderProps<K extends SectionKey = SectionKey> {
+  data: PublishedPortfolioData;
+  config: SectionConfigEntry<K>;
+  registeredSections: ReadonlySet<SectionKey>;
+}
+
+export type SectionRegistry = Partial<{
+  [K in SectionKey]: ComponentType<SectionRenderProps<K>>;
+}>;
+
+export const DEFAULT_SECTION_REGISTRY: SectionRegistry = {
+  hero: HeroSection,
+  contact: ContactSection,
+};
+
+export function getRegisteredSectionKeys(
+  registry: SectionRegistry = DEFAULT_SECTION_REGISTRY,
+): ReadonlySet<SectionKey> {
+  const keys = Object.entries(registry)
+    .filter(([, component]) => Boolean(component))
+    .map(([key]) => key as SectionKey);
+
+  return new Set(keys);
+}
+
+export const DEFAULT_REGISTERED_SECTIONS: ReadonlySet<SectionKey> =
+  getRegisteredSectionKeys(DEFAULT_SECTION_REGISTRY);
+
+export interface SectionRendererProps {
+  data: PublishedPortfolioData;
+  registry?: SectionRegistry;
+}
+
+export function SectionRenderer({
+  data,
+  registry = DEFAULT_SECTION_REGISTRY,
+}: SectionRendererProps) {
+  const orderedSections = getOrderedEnabledSections(data.sectionConfiguration);
+  const registeredSections = getRegisteredSectionKeys(registry);
+
+  return (
+    <>
+      {orderedSections.map((entry) => {
+        const SectionComponent = registry[entry.key] as
+          | ComponentType<SectionRenderProps>
+          | undefined;
+
+        if (!SectionComponent) {
+          return null;
+        }
+
+        return (
+          <SectionComponent
+            key={entry.key}
+            data={data}
+            config={entry}
+            registeredSections={registeredSections}
+          />
+        );
+      })}
+    </>
+  );
+}

@@ -1,0 +1,74 @@
+import type { CSSProperties } from 'react';
+import type { PublishedPortfolioData, ThemeTokens } from '../../types/portfolio';
+import {
+  DEFAULT_SECTION_REGISTRY,
+  getRegisteredSectionKeys,
+  SectionRenderer,
+  type SectionRegistry,
+} from '../sections/SectionRenderer';
+import { Footer } from './Footer';
+import { Navbar } from './Navbar';
+
+interface AllowedThemeCssProperties extends CSSProperties {
+  '--bg-paper': string;
+  '--bg-stone': string;
+  '--bg-surface': string;
+  '--bg-prussian': string;
+  '--ink-primary': string;
+  '--accent-blue': string;
+  '--accent-blue-hover': string;
+}
+
+function buildThemeStyle(tokens: ThemeTokens): AllowedThemeCssProperties {
+  return {
+    '--bg-paper': tokens.paper,
+    '--bg-stone': tokens.stone,
+    '--bg-surface': tokens.surface,
+    '--bg-prussian': tokens.prussian,
+    '--ink-primary': tokens.textPrimary,
+    '--accent-blue': tokens.accent,
+    '--accent-blue-hover': tokens.accentHover,
+  };
+}
+
+export interface PortfolioShellProps {
+  data: PublishedPortfolioData;
+  sectionRegistry?: SectionRegistry;
+}
+
+export function PortfolioShell({
+  data,
+  sectionRegistry = DEFAULT_SECTION_REGISTRY,
+}: PortfolioShellProps) {
+  const registeredSections = getRegisteredSectionKeys(sectionRegistry);
+  const themeStyle = buildThemeStyle(data.sectionConfiguration.theme.tokens);
+
+  return (
+    <div
+      style={themeStyle}
+      className="flex min-h-screen flex-col bg-[var(--bg-paper)] text-[var(--ink-primary)]"
+    >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[var(--bg-prussian)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
+
+      <Navbar
+        siteSettings={data.siteSettings}
+        profile={data.profile}
+        navigation={data.navigation}
+        socialLinks={data.socialLinks}
+        sectionConfiguration={data.sectionConfiguration}
+        registeredSections={registeredSections}
+      />
+
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+        <SectionRenderer data={data} registry={sectionRegistry} />
+      </main>
+
+      <Footer siteSettings={data.siteSettings} />
+    </div>
+  );
+}
