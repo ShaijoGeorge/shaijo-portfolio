@@ -327,7 +327,7 @@ export const DEFAULT_SECTION_CONFIGURATION: SectionConfiguration = {
     { key: 'hero', enabled: true, order: 0, layoutVariant: 'split' },
     { key: 'projects', enabled: true, order: 1, layoutVariant: 'featured-plates-and-ledger' },
     { key: 'experience', enabled: true, order: 2, layoutVariant: 'timeline' },
-    { key: 'about', enabled: true, order: 3, layoutVariant: 'split-focus' },
+    { key: 'about', enabled: true, order: 3, layoutVariant: 'editorial' },
     { key: 'skills', enabled: true, order: 4, layoutVariant: 'three-column' },
     { key: 'education', enabled: true, order: 5, layoutVariant: 'split-card' },
     { key: 'certifications', enabled: true, order: 6, layoutVariant: 'two-column' },

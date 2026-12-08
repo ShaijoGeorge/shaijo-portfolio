@@ -79,7 +79,7 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('orders enabled sections, skips unregistered sections, and never renders disabled writing', async () => {
+  it('orders enabled sections, skips unregistered sections, and never renders disabled sections', async () => {
     const data = await loadFixture();
 
     const { container, rerender } = render(
@@ -91,11 +91,23 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
     const topLevelSections = Array.from(
       container.querySelectorAll(':scope > section'),
     );
-    expect(topLevelSections.map((s) => s.id)).toEqual(['top', 'work', 'contact']);
+    expect(topLevelSections.map((s) => s.id)).toEqual([
+      'top',
+      'work',
+      'experience',
+      'about',
+      'skills',
+      'contact',
+    ]);
+    expect(document.getElementById('about')).toHaveAttribute(
+      'data-layout-variant',
+      'editorial',
+    );
     expect(document.getElementById('writing')).not.toBeInTheDocument();
-    expect(document.getElementById('experience')).not.toBeInTheDocument();
+    expect(document.getElementById('education')).not.toBeInTheDocument();
+    expect(document.getElementById('certifications')).not.toBeInTheDocument();
 
-    // Swap hero & contact order and enable writing (still unregistered & disabled check)
+    // Disable about, swap skills/experience/contact order, and enable writing (still unregistered)
     const reordered: PublishedPortfolioData = {
       ...data,
       sectionConfiguration: {
@@ -106,6 +118,15 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
           }
           if (entry.key === 'hero') {
             return { ...entry, order: 9 };
+          }
+          if (entry.key === 'about') {
+            return { ...entry, enabled: false };
+          }
+          if (entry.key === 'skills') {
+            return { ...entry, order: 2 };
+          }
+          if (entry.key === 'experience') {
+            return { ...entry, order: 4 };
           }
           if (entry.key === 'writing') {
             return { ...entry, enabled: true };
@@ -124,7 +145,15 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
     const sectionsReordered = Array.from(
       container.querySelectorAll(':scope > section'),
     );
-    expect(sectionsReordered.map((s) => s.id)).toEqual(['contact', 'work', 'top']);
+    expect(sectionsReordered.map((s) => s.id)).toEqual([
+      'contact',
+      'work',
+      'skills',
+      'experience',
+      'top',
+    ]);
+    expect(document.getElementById('about')).not.toBeInTheDocument();
+    expect(document.getElementById('writing')).not.toBeInTheDocument();
   });
 
   it('renders ContactSection with #contact anchor, approved links only, and zero forms/emails', async () => {

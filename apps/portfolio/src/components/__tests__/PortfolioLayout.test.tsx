@@ -60,7 +60,7 @@ describe('PortfolioShell, Navbar, and Footer', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('sorts navbar links by sortOrder and filters out unregistered section anchors', async () => {
+  it('sorts navbar links by sortOrder and filters out unregistered or disabled section anchors', async () => {
     const data = await loadFixture();
     // Reverse navigation sortOrder for testing order sensitivity
     data.navigation = data.navigation.map((item, idx) => ({
@@ -82,23 +82,44 @@ describe('PortfolioShell, Navbar, and Footer', () => {
     );
 
     const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
-    expect(within(primaryNav).getByRole('link', { name: 'Work' })).toHaveAttribute(
+    const allRegisteredLinks = within(primaryNav)
+      .getAllByRole('link')
+      .map((el) => el.textContent?.replace(' (opens in a new tab)', '').trim());
+
+    expect(allRegisteredLinks).toEqual([
+      'Contact',
+      'Skills',
+      'About',
+      'Experience',
+      'Work',
+      'GitHub',
+      'LinkedIn',
+      'Medium',
+    ]);
+    expect(within(primaryNav).getByRole('link', { name: 'Work' })).toHaveAttribute('href', '#work');
+    expect(within(primaryNav).getByRole('link', { name: 'Experience' })).toHaveAttribute(
       'href',
-      '#work',
+      '#experience',
     );
-    expect(within(primaryNav).queryByRole('link', { name: 'Experience' })).not.toBeInTheDocument();
-    expect(within(primaryNav).queryByRole('link', { name: 'About' })).not.toBeInTheDocument();
-    expect(within(primaryNav).queryByRole('link', { name: 'Skills' })).not.toBeInTheDocument();
+    expect(within(primaryNav).getByRole('link', { name: 'About' })).toHaveAttribute(
+      'href',
+      '#about',
+    );
+    expect(within(primaryNav).getByRole('link', { name: 'Skills' })).toHaveAttribute(
+      'href',
+      '#skills',
+    );
     expect(within(primaryNav).getByRole('link', { name: 'Contact' })).toHaveAttribute(
       'href',
       '#contact',
     );
     expect(within(primaryNav).queryByRole('button', { name: /cv|resume/i })).not.toBeInTheDocument();
 
-    const expandedRegistered = new Set<SectionKey>([
-      ...DEFAULT_REGISTERED_SECTIONS,
-      'about',
-    ]);
+    // Filtering check when Experience is disabled in sectionConfiguration and Skills is unregistered
+    data.sectionConfiguration.sections = data.sectionConfiguration.sections.map((section) =>
+      section.key === 'experience' ? { ...section, enabled: false } : section,
+    );
+    const reducedRegistered = new Set<SectionKey>(['hero', 'projects', 'about', 'contact']);
 
     rerender(
       <MemoryRouter>
@@ -108,7 +129,7 @@ describe('PortfolioShell, Navbar, and Footer', () => {
           navigation={data.navigation}
           socialLinks={data.socialLinks}
           sectionConfiguration={data.sectionConfiguration}
-          registeredSections={expandedRegistered}
+          registeredSections={reducedRegistered}
         />
       </MemoryRouter>,
     );
@@ -117,9 +138,16 @@ describe('PortfolioShell, Navbar, and Footer', () => {
       .getAllByRole('link')
       .map((el) => el.textContent?.replace(' (opens in a new tab)', '').trim());
 
-    // #contact has sortOrder 6, #about sortOrder 8, #work sortOrder 10
-    expect(updatedLinks.slice(0, 3)).toEqual(['Contact', 'About', 'Work']);
-    expect(updatedLinks.slice(3)).toEqual(['GitHub', 'LinkedIn', 'Medium']);
+    expect(updatedLinks).toEqual([
+      'Contact',
+      'About',
+      'Work',
+      'GitHub',
+      'LinkedIn',
+      'Medium',
+    ]);
+    expect(within(primaryNav).queryByRole('link', { name: 'Experience' })).not.toBeInTheDocument();
+    expect(within(primaryNav).queryByRole('link', { name: 'Skills' })).not.toBeInTheDocument();
   });
 
   it('toggles mobile menu, restores focus on Escape, and closes without stealing focus on link click', async () => {

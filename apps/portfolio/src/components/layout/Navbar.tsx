@@ -87,7 +87,7 @@ export function Navbar({
     };
 
     const handleResize = () => {
-      if (window.innerWidth >= 768) {
+      if (window.innerWidth >= 1024) {
         closeMenu({ restoreFocus: false });
       }
     };
@@ -103,10 +103,10 @@ export function Navbar({
 
   const brandContent = (
     <>
-      <span className="font-display text-lg font-bold tracking-tight text-[var(--ink-primary)]">
+      <span className="font-display whitespace-nowrap text-lg font-bold tracking-tight text-[var(--ink-primary)]">
         {siteSettings.siteName}
       </span>
-      <span className="hidden font-mono-tech text-xs text-[var(--ink-tertiary)] sm:inline">
+      <span className="hidden whitespace-nowrap font-mono-tech text-xs text-[var(--ink-tertiary)] sm:inline">
         {profile.professionalTitle}
       </span>
     </>
@@ -118,14 +118,14 @@ export function Navbar({
         {isHomeRoute && hasHeroSection ? (
           <a
             href={`#${SECTION_DOM_IDS.hero}`}
-            className="inline-flex min-h-11 items-baseline gap-2.5 no-underline transition-colors hover:text-[var(--accent-blue)]"
+            className="inline-flex min-h-11 shrink-0 items-baseline gap-2.5 no-underline transition-colors hover:text-[var(--accent-blue)]"
           >
             {brandContent}
           </a>
         ) : (
           <Link
             to="/"
-            className="inline-flex min-h-11 items-baseline gap-2.5 no-underline transition-colors hover:text-[var(--accent-blue)]"
+            className="inline-flex min-h-11 shrink-0 items-baseline gap-2.5 no-underline transition-colors hover:text-[var(--accent-blue)]"
           >
             {brandContent}
           </Link>
@@ -133,7 +133,7 @@ export function Navbar({
 
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-6 md:flex"
+          className="hidden items-center gap-5 xl:gap-6 lg:flex"
         >
           {visibleNavigation.map((item) => {
             const isContact = item.destination === '#contact';
@@ -146,8 +146,8 @@ export function Navbar({
                 showExternalIndicator={item.destinationType === 'external'}
                 className={
                   isContact
-                    ? 'inline-flex min-h-9 items-center rounded-md bg-[var(--bg-prussian)] px-4 py-1.5 text-sm font-semibold text-[var(--ink-on-dark)] no-underline transition-colors hover:bg-[var(--accent-blue)]'
-                    : 'text-sm font-medium text-[var(--ink-secondary)] no-underline transition-colors hover:text-[var(--ink-primary)]'
+                    ? 'inline-flex min-h-9 shrink-0 whitespace-nowrap items-center rounded-md bg-[var(--bg-prussian)] px-4 py-1.5 text-sm font-semibold text-[var(--ink-on-dark)] no-underline transition-colors hover:bg-[var(--accent-blue)]'
+                    : 'whitespace-nowrap text-sm font-medium text-[var(--ink-secondary)] no-underline transition-colors hover:text-[var(--ink-primary)]'
                 }
               >
                 {item.label}
@@ -160,7 +160,7 @@ export function Navbar({
               href={profile.cvAsset.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-primary)] no-underline transition-colors hover:border-[var(--ink-primary)]"
+              className="inline-flex min-h-9 shrink-0 whitespace-nowrap items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-primary)] no-underline transition-colors hover:border-[var(--ink-primary)]"
             >
               {profile.cvAsset.label}
             </a>
@@ -168,9 +168,9 @@ export function Navbar({
 
           {visibleSocialLinks.length > 0 ? (
             <div
-              className={`flex items-center gap-4 ${
+              className={`flex shrink-0 items-center gap-3.5 xl:gap-4 ${
                 visibleNavigation.length > 0 || hasCvUrl
-                  ? 'border-l border-[var(--border-light)] pl-5'
+                  ? 'border-l border-[var(--border-light)] pl-4 xl:pl-5'
                   : ''
               }`}
             >
@@ -181,7 +181,7 @@ export function Navbar({
                   destination={link.url}
                   openInNewTab
                   showExternalIndicator
-                  className="inline-flex items-center gap-1 text-sm font-medium text-[var(--ink-secondary)] no-underline transition-colors hover:text-[var(--accent-blue)]"
+                  className="inline-flex whitespace-nowrap items-center gap-1 text-sm font-medium text-[var(--ink-secondary)] no-underline transition-colors hover:text-[var(--accent-blue)]"
                 >
                   <PortfolioIcon iconKey={link.iconKey} />
                   <span>{link.label}</span>
@@ -198,7 +198,7 @@ export function Navbar({
           aria-expanded={mobileOpen}
           aria-controls={mobileMenuId}
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-[var(--border-light)] bg-[var(--bg-surface)] text-[var(--ink-primary)] md:hidden"
+          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--border-light)] bg-[var(--bg-surface)] text-[var(--ink-primary)] lg:hidden"
         >
           {mobileOpen ? (
             <X className="h-5 w-5" aria-hidden="true" />
@@ -212,7 +212,7 @@ export function Navbar({
         <nav
           id={mobileMenuId}
           aria-label="Mobile navigation"
-          className="border-t border-[var(--border-light)] bg-[var(--bg-surface)] px-5 py-4 md:hidden"
+          className="border-t border-[var(--border-light)] bg-[var(--bg-surface)] px-5 py-4 lg:hidden"
         >
           <div className="flex flex-col gap-1.5">
             {visibleNavigation.map((item) => {
