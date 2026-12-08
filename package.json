@@ -1,5 +1,11 @@
 {
   "name": "shaijo-portfolio",
   "private": true,
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "dev:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio dev",
+    "build:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio build",
+    "typecheck:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio typecheck",
+    "preview:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio preview"
+  }
 }
