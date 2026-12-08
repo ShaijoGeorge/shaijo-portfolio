@@ -6,6 +6,7 @@
     "dev:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio dev",
     "build:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio build",
     "typecheck:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio typecheck",
+    "test:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio test",
     "preview:portfolio": "corepack pnpm --filter @shaijo-portfolio/portfolio preview"
   }
 }
