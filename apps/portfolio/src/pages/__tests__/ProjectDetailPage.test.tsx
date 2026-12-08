@@ -131,11 +131,23 @@ describe('ProjectDetailPage, routing, SEO, cross-route anchors, and Vercel confi
       }),
     ).toBeInTheDocument();
 
-    // Navbar anchor links on detail route point to /#work and /#contact
+    // Navbar anchor links on detail route point to /#work, /#experience, /#about, /#skills, and /#contact
     const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
     expect(within(primaryNav).getByRole('link', { name: 'Work' })).toHaveAttribute(
       'href',
       '/#work',
+    );
+    expect(within(primaryNav).getByRole('link', { name: 'Experience' })).toHaveAttribute(
+      'href',
+      '/#experience',
+    );
+    expect(within(primaryNav).getByRole('link', { name: 'About' })).toHaveAttribute(
+      'href',
+      '/#about',
+    );
+    expect(within(primaryNav).getByRole('link', { name: 'Skills' })).toHaveAttribute(
+      'href',
+      '/#skills',
     );
     expect(within(primaryNav).getByRole('link', { name: 'Contact' })).toHaveAttribute(
       'href',
@@ -148,6 +160,41 @@ describe('ProjectDetailPage, routing, SEO, cross-route anchors, and Vercel confi
 
     await waitFor(() => {
       expect(document.getElementById('work')).toBeInTheDocument();
+    });
+    expect(scrollIntoViewMock).toHaveBeenCalled();
+  });
+
+  it('navigates cleanly from ProjectDetailPage to /#experience, /#about, and /#skills after HomePage mounts', async () => {
+    const scrollIntoViewMock = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoViewMock,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/projects/simplifythem']}>
+        <Routes>
+          <Route path="/" element={<HomePage source={portfolioSource} />} />
+          <Route
+            path="/projects/:slug"
+            element={<ProjectDetailPage source={portfolioSource} />}
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'SimplifyThem' }),
+    ).toBeInTheDocument();
+
+    const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    fireEvent.click(within(primaryNav).getByRole('link', { name: 'Experience' }));
+
+    await waitFor(() => {
+      expect(document.getElementById('experience')).toBeInTheDocument();
+      expect(document.getElementById('about')).toBeInTheDocument();
+      expect(document.getElementById('skills')).toBeInTheDocument();
     });
     expect(scrollIntoViewMock).toHaveBeenCalled();
   });
