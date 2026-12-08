@@ -97,17 +97,25 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
       'experience',
       'about',
       'skills',
+      'education',
+      'certifications',
       'contact',
     ]);
     expect(document.getElementById('about')).toHaveAttribute(
       'data-layout-variant',
       'editorial',
     );
+    expect(document.getElementById('education')).toHaveAttribute(
+      'data-layout-variant',
+      'split-card',
+    );
+    expect(document.getElementById('certifications')).toHaveAttribute(
+      'data-layout-variant',
+      'two-column',
+    );
     expect(document.getElementById('writing')).not.toBeInTheDocument();
-    expect(document.getElementById('education')).not.toBeInTheDocument();
-    expect(document.getElementById('certifications')).not.toBeInTheDocument();
 
-    // Disable about, swap skills/experience/contact order, and enable writing (still unregistered)
+    // Disable about & certifications, swap skills/experience/education/contact order, and enable writing (still unregistered)
     const reordered: PublishedPortfolioData = {
       ...data,
       sectionConfiguration: {
@@ -119,11 +127,14 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
           if (entry.key === 'hero') {
             return { ...entry, order: 9 };
           }
-          if (entry.key === 'about') {
+          if (entry.key === 'about' || entry.key === 'certifications') {
             return { ...entry, enabled: false };
           }
           if (entry.key === 'skills') {
             return { ...entry, order: 2 };
+          }
+          if (entry.key === 'education') {
+            return { ...entry, order: 3 };
           }
           if (entry.key === 'experience') {
             return { ...entry, order: 4 };
@@ -149,10 +160,33 @@ describe('SectionRenderer, HeroSection, and ContactSection', () => {
       'contact',
       'work',
       'skills',
+      'education',
       'experience',
       'top',
     ]);
     expect(document.getElementById('about')).not.toBeInTheDocument();
+    expect(document.getElementById('certifications')).not.toBeInTheDocument();
+    expect(document.getElementById('writing')).not.toBeInTheDocument();
+
+    // Disabling education also omits #education
+    const withoutEducation: PublishedPortfolioData = {
+      ...reordered,
+      sectionConfiguration: {
+        ...reordered.sectionConfiguration,
+        sections: reordered.sectionConfiguration.sections.map((entry) =>
+          entry.key === 'education' ? { ...entry, enabled: false } : entry,
+        ),
+      },
+    };
+
+    rerender(
+      <MemoryRouter>
+        <SectionRenderer data={withoutEducation} />
+      </MemoryRouter>,
+    );
+
+    expect(document.getElementById('education')).not.toBeInTheDocument();
+    expect(document.getElementById('certifications')).not.toBeInTheDocument();
     expect(document.getElementById('writing')).not.toBeInTheDocument();
   });
 
