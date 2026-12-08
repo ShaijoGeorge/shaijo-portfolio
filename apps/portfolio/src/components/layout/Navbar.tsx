@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   isDestinationAvailable,
   isSectionAvailable,
@@ -38,6 +38,8 @@ export function Navbar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileMenuId = useId();
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
+  const location = useLocation();
+  const isHomeRoute = location.pathname === '/';
 
   const visibleNavigation = [...navigation]
     .filter(
@@ -113,7 +115,7 @@ export function Navbar({
   return (
     <header className="no-print sticky top-0 z-40 border-b border-[var(--border-light)] bg-[var(--bg-paper)]/92 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-        {hasHeroSection ? (
+        {isHomeRoute && hasHeroSection ? (
           <a
             href={`#${SECTION_DOM_IDS.hero}`}
             className="inline-flex min-h-11 items-baseline gap-2.5 no-underline transition-colors hover:text-[var(--accent-blue)]"

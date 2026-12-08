@@ -7,6 +7,7 @@ import type {
 } from '../../types/portfolio';
 import { ContactSection } from './ContactSection';
 import { HeroSection } from './HeroSection';
+import { ProjectsSection } from './ProjectsSection';
 
 export interface SectionRenderProps<K extends SectionKey = SectionKey> {
   data: PublishedPortfolioData;
@@ -20,6 +21,7 @@ export type SectionRegistry = Partial<{
 
 export const DEFAULT_SECTION_REGISTRY: SectionRegistry = {
   hero: HeroSection,
+  projects: ProjectsSection,
   contact: ContactSection,
 };
 

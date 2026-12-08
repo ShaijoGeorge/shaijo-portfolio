@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { isSafeUrl } from '../../lib/validatePortfolio';
 import type { NavigationDestinationType } from '../../types/portfolio';
 
@@ -25,6 +25,8 @@ export function ActionLinkControl({
   'aria-current': ariaCurrent,
   children,
 }: ActionLinkControlProps) {
+  const location = useLocation();
+
   const isAllowed =
     destinationType === 'anchor'
       ? isSafeUrl(destination, { allowAnchor: true })
@@ -40,6 +42,19 @@ export function ActionLinkControl({
     return (
       <Link
         to={destination}
+        className={className}
+        onClick={onClick}
+        aria-current={ariaCurrent}
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  if (destinationType === 'anchor' && location.pathname !== '/') {
+    return (
+      <Link
+        to={{ pathname: '/', hash: destination }}
         className={className}
         onClick={onClick}
         aria-current={ariaCurrent}
