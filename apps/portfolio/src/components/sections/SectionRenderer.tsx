@@ -6,7 +6,9 @@ import type {
   SectionKey,
 } from '../../types/portfolio';
 import { AboutSection } from './AboutSection';
+import { CertificationsSection } from './CertificationsSection';
 import { ContactSection } from './ContactSection';
+import { EducationSection } from './EducationSection';
 import { ExperienceSection } from './ExperienceSection';
 import { HeroSection } from './HeroSection';
 import { ProjectsSection } from './ProjectsSection';
@@ -28,6 +30,8 @@ export const DEFAULT_SECTION_REGISTRY: SectionRegistry = {
   experience: ExperienceSection,
   about: AboutSection,
   skills: SkillsSection,
+  education: EducationSection,
+  certifications: CertificationsSection,
   contact: ContactSection,
 };
 
