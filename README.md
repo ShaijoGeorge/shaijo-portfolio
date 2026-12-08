@@ -4,17 +4,20 @@ Monorepo for Shaijo George's portfolio platform, split into a public portfolio a
 
 ## Status
 
-Repository structure and package manager configuration are initialized. Application scaffolding, shared packages, backend setup, and deployments have not been started yet.
+- **`apps/portfolio`:** Initial React application scaffold is in place with TypeScript, Vite, Tailwind CSS v4, and minimal client-side routing (`/` and `*` fallback). Portfolio design, content sections, and backend integrations are not implemented yet.
+- **`apps/cms`:** Planned; not yet implemented.
+- **`packages/`:** Planned for shared types, schemas, and helpers as needed.
+- **Backend & hosting:** Supabase and Vercel integrations are planned and not yet configured.
 
-## Planned architecture
+## Architecture
 
-- **`apps/portfolio` (planned):** Public portfolio website displaying published profile, experience, projects, skills, education, and contact links.
+- **`apps/portfolio`:** Public portfolio application scaffold (React 19, TypeScript, Vite, Tailwind CSS v4, React Router).
 - **`apps/cms` (planned):** Private owner dashboard for managing drafts, media, layout settings, and publishing.
 - **`packages/` (planned):** Shared TypeScript types, validation schemas, UI renderer, and data-access helpers, introduced as needed.
 
 ## Technology stack
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4 (planned)
+- **Frontend (`apps/portfolio`):** React 19, TypeScript, Vite, Tailwind CSS v4, React Router
 - **Workspace / package manager:** pnpm `12.28.0` via Corepack
 - **Backend & hosting (planned):** Supabase (PostgreSQL, Auth, Storage) and separate Vercel deployments for each application
 
@@ -23,12 +26,27 @@ Repository structure and package manager configuration are initialized. Applicat
 ```text
 shaijo-portfolio/
 ├── apps/
-│   ├── portfolio/        # Public portfolio app (planned)
-│   └── cms/              # Private CMS app (planned)
-├── packages/             # Shared packages (planned)
+│   ├── portfolio/              # Public portfolio app scaffold
+│   │   ├── index.html
+│   │   ├── package.json
+│   │   ├── README.md
+│   │   ├── tsconfig.app.json
+│   │   ├── tsconfig.json
+│   │   ├── tsconfig.node.json
+│   │   ├── vite.config.ts
+│   │   └── src/
+│   │       ├── App.tsx
+│   │       ├── index.css
+│   │       ├── main.tsx
+│   │       └── pages/
+│   │           ├── HomePage.tsx
+│   │           └── NotFoundPage.tsx
+│   └── cms/                    # Private CMS app (planned)
+├── packages/                   # Shared packages (planned)
 ├── .editorconfig
 ├── .gitignore
 ├── package.json
+├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
 └── README.md
 ```
@@ -41,11 +59,21 @@ Prerequisites:
 - Corepack `0.36.0` (manages `pnpm@12.28.0` from `package.json`)
 - Git
 
-Prepare the pinned package manager locally using Corepack:
+Prepare the pinned package manager and install workspace dependencies:
 
 ```powershell
 corepack install
 corepack pnpm -v
+corepack pnpm install
 ```
 
-Workspace commands for building, type-checking, linting, and running dev servers will be added as the applications are scaffolded.
+## Root commands
+
+Run commands from the repository root:
+
+```powershell
+corepack pnpm dev:portfolio
+corepack pnpm typecheck:portfolio
+corepack pnpm build:portfolio
+corepack pnpm preview:portfolio
+```
