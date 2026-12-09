@@ -93,8 +93,7 @@ describe('validatePortfolioData', () => {
     expect(validated.certifications).toHaveLength(7);
     expect(validated.articles).toEqual([]);
     expect(validated.experience.map((e) => e.periodLabel)).toEqual([
-      'Approx. Jun 2025 – Oct 2026',
-      'Sep 2024 – Approx. Jun 2025',
+      'September 2024 – October 2026',
     ]);
   });
 
@@ -240,7 +239,10 @@ describe('validatePortfolioData', () => {
     expect(() => validatePortfolioData(dupNavId)).toThrowError(/navigation\[1\]\.id.*duplicated/);
 
     const dupExpId = cloneMockData();
-    dupExpId.experience[1].id = dupExpId.experience[0].id;
+    dupExpId.experience = [
+      dupExpId.experience[0],
+      { ...dupExpId.experience[0], sortOrder: 1 },
+    ];
     expect(() => validatePortfolioData(dupExpId)).toThrowError(/experience\[1\]\.id.*duplicated/);
 
     const dupSkillId = cloneMockData();

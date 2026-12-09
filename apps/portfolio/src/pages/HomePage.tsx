@@ -14,9 +14,15 @@ export function HomePage({ source }: HomePageProps) {
 
   useEffect(() => {
     if (state.status === 'ready') {
+      const { siteSettings } = state.data;
       applyDocumentMetadata({
-        title: state.data.siteSettings.defaultSeoTitle,
-        description: state.data.siteSettings.defaultSeoDescription,
+        title: siteSettings.defaultSeoTitle,
+        description: siteSettings.defaultSeoDescription,
+        siteName: siteSettings.siteName,
+        type: 'website',
+        canonicalBaseUrl: siteSettings.canonicalBaseUrl,
+        routePath: '/',
+        fallbackSocialImage: siteSettings.defaultSocialImage,
       });
     }
   }, [state]);

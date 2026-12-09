@@ -393,4 +393,74 @@ describe('ProjectDetailPage, routing, SEO, cross-route anchors, and Vercel confi
     ).not.toBeInTheDocument();
     expect(document.querySelector('a[href$="#work"]')).not.toBeInTheDocument();
   });
+
+  it('updates and cleans up canonical, Open Graph, Twitter, and social image metadata across route transitions', async () => {
+    const baseData = await portfolioSource.getPublishedPortfolio();
+    const customData: PublishedPortfolioData = structuredClone(baseData);
+    customData.siteSettings.canonicalBaseUrl = 'https://portfolio.example.com';
+    customData.siteSettings.defaultSocialImage = {
+      id: 'default-og',
+      url: '/assets/me1.webp',
+      altText: 'Shaijo George portrait preview',
+    };
+
+    const simplifyIdx = customData.projects.findIndex((p) => p.slug === 'simplifythem');
+    customData.projects[simplifyIdx] = {
+      ...customData.projects[simplifyIdx],
+      seo: {
+        socialImage: {
+          id: 'proj-og',
+          url: '/assets/simplifythem.webp',
+          altText: 'SimplifyThem ERP preview',
+        },
+      },
+    };
+
+    const customSource: PortfolioDataSource = {
+      getPublishedPortfolio: () => Promise.resolve(customData),
+      getPublishedProjectBySlug: (slug) =>
+        Promise.resolve(customData.projects.find((p) => p.slug === slug) ?? null),
+    };
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/projects/simplifythem']}>
+        <Routes>
+          <Route path="/" element={<HomePage source={customSource} />} />
+          <Route
+            path="/projects/:slug"
+            element={<ProjectDetailPage source={customSource} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'SimplifyThem' }),
+    ).toBeInTheDocument();
+
+    expect(
+      document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+    ).toBe('https://portfolio.example.com/projects/simplifythem');
+    expect(
+      document.head.querySelector('meta[property="og:image"]')?.getAttribute('content'),
+    ).toBe('https://portfolio.example.com/assets/simplifythem.webp');
+    expect(
+      document.head.querySelector('meta[property="og:type"]')?.getAttribute('content'),
+    ).toBe('article');
+    expect(
+      document.head.querySelector('meta[name="twitter:card"]')?.getAttribute('content'),
+    ).toBe('summary_large_image');
+
+    unmount();
+
+    expect(
+      document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+    ).toBe('https://portfolio.example.com/');
+    expect(
+      document.head.querySelector('meta[property="og:image"]')?.getAttribute('content'),
+    ).toBe('https://portfolio.example.com/assets/me1.webp');
+    expect(
+      document.head.querySelector('meta[property="og:type"]')?.getAttribute('content'),
+    ).toBe('website');
+  });
 });
