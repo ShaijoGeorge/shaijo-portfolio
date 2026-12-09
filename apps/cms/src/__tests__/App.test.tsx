@@ -1,17 +1,28 @@
 // @vitest-environment jsdom
 import '../test/setupDom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
+import { createMockSupabaseHarness, makeSession } from '../test/mockSupabaseClient';
 
-describe('CMS Foundation Application', () => {
-  it('renders semantic landmarks, heading, and M6.1 placeholder state at root', () => {
+const OWNER_ID = '00000000-0000-4000-a000-000000000001';
+
+describe('CMS Routing Foundation', () => {
+  it('redirects unauthenticated root navigation to /login with accessible landmarks', async () => {
+    const harness = createMockSupabaseHarness({ initialSession: null });
+
     render(
       <MemoryRouter initialEntries={['/']}>
-        <App />
+        <App clientOverride={harness.client} />
       </MemoryRouter>,
     );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /sign in to portfolio studio/i }),
+      ).toBeInTheDocument();
+    });
 
     expect(screen.getByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
@@ -19,40 +30,51 @@ describe('CMS Foundation Application', () => {
 
     const skipLink = screen.getByRole('link', { name: /skip to main content/i });
     expect(skipLink).toHaveAttribute('href', '#main-content');
-
-    const heading = screen.getByRole('heading', {
-      level: 1,
-      name: /portfolio studio — private cms/i,
-    });
-    expect(heading).toBeInTheDocument();
-
-    expect(screen.getByText(/authentication pending m6\.2–m6\.3/i)).toBeInTheDocument();
-    expect(screen.getByText(/content workflows deferred to m7–m9/i)).toBeInTheDocument();
-
-    // Ensure no premature authentication forms exist in M6.1
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
-  it('renders accessible not-found state on unknown routes and navigates back to root', () => {
-    render(
-      <MemoryRouter initialEntries={['/projects/unknown-route']}>
-        <App />
+  it('allows authorized owner onto / and handles sign-out + unknown routes safely', async () => {
+    const ownerSession = makeSession(OWNER_ID, 'owner.dev@portfolio.test');
+    const harness = createMockSupabaseHarness({
+      initialSession: ownerSession,
+      onAdminCheck: () => ({ data: [{ user_id: OWNER_ID }], error: null }),
+    });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <App clientOverride={harness.client} />
       </MemoryRouter>,
     );
 
-    const notFoundHeading = screen.getByRole('heading', {
-      level: 1,
-      name: /cms route not available/i,
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /owner session verified/i }),
+      ).toBeInTheDocument();
     });
-    expect(notFoundHeading).toBeInTheDocument();
 
-    const returnLink = screen.getByRole('link', { name: /return to cms foundation/i });
-    expect(returnLink).toHaveAttribute('href', '/');
+    fireEvent.click(screen.getAllByRole('button', { name: /sign out/i })[0]);
 
-    fireEvent.click(returnLink);
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /sign in to portfolio studio/i }),
+      ).toBeInTheDocument();
+    });
+    unmount();
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: /portfolio studio — private cms/i }),
-    ).toBeInTheDocument();
+    const harnessAnon = createMockSupabaseHarness({ initialSession: null });
+    render(
+      <MemoryRouter initialEntries={['/missing-cms-route']}>
+        <App clientOverride={harnessAnon.client} />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: /cms route not available/i }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: /return to sign in/i })).toHaveAttribute(
+      'href',
+      '/login',
+    );
   });
 });
