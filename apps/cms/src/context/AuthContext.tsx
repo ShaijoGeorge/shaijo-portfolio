@@ -526,6 +526,7 @@ export function AuthProvider({ children, clientOverride }: AuthProviderProps) {
   const value = useMemo<CmsAuthContextValue>(
     () => ({
       ...state,
+      client,
       signInWithPassword,
       signOut,
       requestPasswordReset,
@@ -535,6 +536,7 @@ export function AuthProvider({ children, clientOverride }: AuthProviderProps) {
     }),
     [
       state,
+      client,
       signInWithPassword,
       signOut,
       requestPasswordReset,

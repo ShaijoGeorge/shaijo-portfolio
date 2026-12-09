@@ -8,6 +8,45 @@ export interface CmsFrameProps {
   headerActions?: React.ReactNode;
 }
 
+export function CmsSkipLink() {
+  return (
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-prussian focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink-on-dark focus:shadow-lg"
+    >
+      Skip to main content
+    </a>
+  );
+}
+
+export interface CmsBrandMarkProps {
+  homeTo?: string;
+}
+
+export function CmsBrandMark({ homeTo = '/' }: CmsBrandMarkProps) {
+  return (
+    <Link
+      to={homeTo}
+      className="inline-flex items-center gap-3 text-ink-primary no-underline hover:text-accent"
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-prussian text-ink-on-dark"
+      >
+        <Lock className="h-4 w-4" />
+      </span>
+      <span className="flex flex-col">
+        <span className="font-display text-base font-semibold leading-tight">
+          Portfolio Studio
+        </span>
+        <span className="font-mono-tech text-[11px] uppercase tracking-wider text-ink-tertiary">
+          Private CMS
+        </span>
+      </span>
+    </Link>
+  );
+}
+
 export function CmsFrame({
   children,
   badgeLabel = 'Owner Auth',
@@ -16,34 +55,11 @@ export function CmsFrame({
 }: CmsFrameProps) {
   return (
     <div className="min-h-screen flex flex-col bg-paper text-ink-primary drafting-grid-light">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-prussian focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink-on-dark focus:shadow-lg"
-      >
-        Skip to main content
-      </a>
+      <CmsSkipLink />
 
       <header className="border-b border-border-light bg-surface/95">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link
-            to={homeTo}
-            className="inline-flex items-center gap-3 text-ink-primary no-underline hover:text-accent"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-prussian text-ink-on-dark"
-            >
-              <Lock className="h-4 w-4" />
-            </span>
-            <span className="flex flex-col">
-              <span className="font-display text-base font-semibold leading-tight">
-                Portfolio Studio
-              </span>
-              <span className="font-mono-tech text-[11px] uppercase tracking-wider text-ink-tertiary">
-                Private CMS
-              </span>
-            </span>
-          </Link>
+          <CmsBrandMark homeTo={homeTo} />
 
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-border-strong bg-stone px-3 py-1 font-mono-tech text-xs font-medium text-ink-secondary">

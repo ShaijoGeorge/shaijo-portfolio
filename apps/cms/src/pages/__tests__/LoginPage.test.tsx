@@ -104,7 +104,7 @@ describe('LoginPage', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { level: 1, name: /owner session verified/i }),
+        screen.getByRole('heading', { level: 1, name: /portfolio studio overview/i }),
       ).toBeInTheDocument();
     });
     unmount();

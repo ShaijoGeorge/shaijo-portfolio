@@ -1,4 +1,5 @@
 import type { Session, User } from '@supabase/supabase-js';
+import type { CmsSupabaseClient } from '../lib/supabaseClient';
 
 export type CmsAuthStatus =
   | 'initializing'
@@ -38,6 +39,7 @@ export interface CmsAuthState {
 }
 
 export interface CmsAuthContextValue extends CmsAuthState {
+  readonly client: CmsSupabaseClient | null;
   signInWithPassword(email: string, password: string): Promise<CmsAuthActionResult>;
   signOut(): Promise<CmsAuthActionResult>;
   requestPasswordReset(email: string): Promise<CmsAuthActionResult>;

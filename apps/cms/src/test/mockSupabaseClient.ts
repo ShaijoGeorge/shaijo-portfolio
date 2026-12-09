@@ -37,6 +37,21 @@ export interface MockQueryResult {
   error: { message: string; code?: string } | null;
 }
 
+export interface MockTableQueryRequest {
+  table: string;
+  columns: string;
+  selectOptions?: unknown;
+  orders: Array<{ column: string; options?: unknown }>;
+  range?: { from: number; to: number };
+  limit?: number;
+}
+
+export interface MockTableQueryResult {
+  data: unknown[] | null;
+  error: { message: string; code?: string; status?: number } | null;
+  count?: number | null;
+}
+
 export interface MockSupabaseHarness {
   client: CmsSupabaseClient;
   emitAuthEvent: (event: AuthChangeEvent, session: Session | null) => void;
@@ -59,27 +74,77 @@ export function createMockSupabaseHarness(options?: {
   initialSession?: Session | null;
   deferInitialSession?: boolean;
   onAdminCheck?: (userId: string) => Promise<MockQueryResult> | MockQueryResult;
+  onTableQuery?: (
+    request: MockTableQueryRequest,
+  ) => Promise<MockTableQueryResult> | MockTableQueryResult;
 }): MockSupabaseHarness {
   let currentSession: Session | null = options?.initialSession ?? null;
   const listeners = new Set<(event: AuthChangeEvent, session: Session | null) => void>();
   let subscriptionCount = 0;
   let unsubscribeCount = 0;
-  let lastQueriedUserId = '';
 
-  const limit = vi.fn(async () => {
-    if (options?.onAdminCheck) {
-      return await options.onAdminCheck(lastQueriedUserId);
-    }
-    return { data: [], error: null };
-  });
+  const eq = vi.fn();
+  const limit = vi.fn();
+  const select = vi.fn();
 
-  const eq = vi.fn((_column: string, value: string) => {
-    lastQueriedUserId = value;
-    return { limit };
-  });
+  const buildTableQueryChain = (table: string, columns: string, selectOptions?: unknown) => {
+    const request: MockTableQueryRequest = {
+      table,
+      columns,
+      selectOptions,
+      orders: [],
+    };
+    let eqUserId = '';
 
-  const select = vi.fn(() => ({ eq }));
-  const from = vi.fn(() => ({ select }));
+    const execute = async (): Promise<MockTableQueryResult> => {
+      if (table === 'portfolio_admins') {
+        if (options?.onAdminCheck) {
+          return await options.onAdminCheck(eqUserId);
+        }
+        return { data: [], error: null };
+      }
+
+      if (options?.onTableQuery) {
+        return await options.onTableQuery(request);
+      }
+
+      return { data: [], error: null, count: 0 };
+    };
+
+    const builder = {
+      eq: (column: string, value: string) => {
+        eq(column, value);
+        eqUserId = value;
+        return builder;
+      },
+      order: (column: string, orderOptions?: unknown) => {
+        request.orders.push({ column, options: orderOptions });
+        return builder;
+      },
+      range: (from: number, to: number) => {
+        request.range = { from, to };
+        return execute();
+      },
+      limit: (count: number) => {
+        limit(count);
+        request.limit = count;
+        return execute();
+      },
+    };
+
+    return builder;
+  };
+
+  const from = vi.fn((table: string) => ({
+    select: (columns: string, selectOptions?: unknown) => {
+      if (selectOptions !== undefined) {
+        select(columns, selectOptions);
+      } else {
+        select(columns);
+      }
+      return buildTableQueryChain(table, columns, selectOptions);
+    },
+  }));
 
   const getSession = vi.fn(async () => ({
     data: { session: currentSession },
