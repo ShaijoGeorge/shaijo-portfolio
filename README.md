@@ -1,14 +1,14 @@
 # shaijo-portfolio
 
-Monorepo for Shaijo George's portfolio platform, structured around a standalone public portfolio application and a planned private content management application.
+Monorepo for Shaijo George's portfolio platform, containing an independent public portfolio (`apps/portfolio`), a private owner CMS (`apps/cms`), and a local Supabase PostgreSQL/Auth/Storage foundation (`supabase/`).
 
 ## Overview & Status
 
-- **`apps/portfolio` (Implemented):** Complete public portfolio application featuring Hero, Selected Projects with category filters & `/projects/:slug` case studies, Experience, About, Skills, Education, Certifications, Contact, generated A4 print/PDF CV fallback, dynamic SEO metadata, and `vercel.json` SPA routing.
-- **`supabase/` (Local Foundation Setup):** Local Supabase CLI configuration (`supabase/config.jsonc`) pinned as a root devDependency for local PostgreSQL 17, Auth, and Storage emulation. Migrations, RLS policies, and storage buckets follow in upcoming M5 increments.
-- **`apps/cms` (Planned):** Private owner dashboard for managing drafts, revisions, media assets, section layouts, and theme presets.
-- **`packages/` (Planned):** Shared TypeScript contracts, validation utilities, and UI modules to be extracted when `apps/cms` consumes them.
-- **Backend & hosting (Planned):** Supabase (PostgreSQL, Auth, Storage) for CMS storage/publishing workflows and independent Vercel projects for `apps/portfolio` and `apps/cms`.
+- **`apps/portfolio` (Implemented — M4 Complete):** Standalone public portfolio application featuring Hero, Selected Projects with category filters & `/projects/:slug` case studies, Experience, About, Skills, Education, Certifications, Contact, generated A4 print/PDF CV fallback, dynamic SEO metadata, and `vercel.json` SPA routing.
+- **`supabase/` (Implemented — M5 Complete):** Local Supabase CLI configuration (`supabase/config.jsonc`) with PostgreSQL 17 migrations `0001`–`0007` (content primitives, immutable revisions, relational links, slug redirects, audit log, media metadata, owner allowlist `portfolio_admins`, RLS policies, direct-write revocations, Storage buckets, and 11 public/owner/trusted RPCs), synthetic seed fixtures (`supabase/seed.sql`), and 213 pgTAP security/schema assertions.
+- **`apps/cms` (Implemented — M6 Foundation & Read-Only Dashboard):** Private owner CMS ("Portfolio Studio") featuring a browser-safe Supabase client, owner authentication and password recovery, `portfolio_admins` RLS verification, protected routing, responsive shell & module navigation, and a read-only overview dashboard. Content editing, uploads, publishing, and production deployment hardening arrive in M7–M10.
+- **`packages/` (Planned — M7+):** Shared TypeScript contracts and validation modules to be extracted cleanly once editing and draft-preview workflows share `validatePortfolioData()`.
+- **Backend & hosting (M7–M10):** Independent Vercel deployments for `apps/portfolio` and `apps/cms`, hosted Supabase setup, deploy-hook triggers, and M10 production hardening.
 
 ## Monorepo Structure
 
@@ -39,10 +39,28 @@ shaijo-portfolio/
 │   │   ├── README.md
 │   │   ├── vercel.json
 │   │   └── vite.config.ts
-│   └── cms/                            # Private CMS app (planned)
-├── packages/                           # Shared workspace packages (planned)
-├── supabase/                           # Local Supabase CLI configuration
-│   └── config.jsonc
+│   └── cms/                            # Private owner CMS (M6: Auth, routes & read-only dashboard)
+│       ├── public/favicon.svg
+│       ├── src/
+│       │   ├── components/             # Auth route guards & responsive CmsShell/sidebar/header
+│       │   ├── context/                # Central AuthProvider + owner allowlist checks
+│       │   ├── hooks/                  # useAuth hook
+│       │   ├── lib/                    # Env validation, singleton client, statusSummary, cmsQueries
+│       │   ├── pages/                  # Login, AuthRecovery, Unauthorized, Dashboard, ModulePlaceholders
+│       │   └── types/                  # CMS auth types
+│       ├── index.html                  # Includes noindex/nofollow robots meta
+│       ├── package.json
+│       ├── README.md                   # CMS setup, auth, Mailpit & SQL review docs
+│       ├── vercel.json                 # SPA rewrite configuration
+│       └── vite.config.ts              # Vite dev/preview server on port 5174
+├── docs/
+│   └── DATABASE.md                     # Canonical M5 schema, RLS, Storage & RPC reference
+├── packages/                           # Shared workspace packages (planned M7+)
+├── supabase/                           # Local Supabase config, migrations 0001-0007, seed & pgTAP tests
+│   ├── config.jsonc
+│   ├── migrations/
+│   ├── seed.sql
+│   └── tests/
 ├── .editorconfig
 ├── .env.example
 ├── .gitignore
@@ -77,17 +95,23 @@ corepack pnpm install --frozen-lockfile
 Run commands from the repository root:
 
 ```powershell
-corepack pnpm dev:portfolio       # Start Vite dev server for apps/portfolio
-corepack pnpm test:portfolio      # Run Vitest unit & component suite (68 tests)
-corepack pnpm typecheck:portfolio # Run strict TypeScript check (tsc -b)
-corepack pnpm build:portfolio     # Typecheck & build production bundle to apps/portfolio/dist
-corepack pnpm preview:portfolio   # Preview the production bundle locally
+corepack pnpm dev:portfolio          # Start Vite dev server for apps/portfolio (default port 5173)
+corepack pnpm test:portfolio         # Run public portfolio Vitest suite (68 tests)
+corepack pnpm typecheck:portfolio    # Run strict TypeScript check (tsc -b)
+corepack pnpm build:portfolio        # Typecheck & build production bundle to apps/portfolio/dist
+corepack pnpm preview:portfolio      # Preview the built portfolio bundle locally
 
-corepack pnpm db:start            # Start local Supabase stack in Docker
-corepack pnpm db:status           # Print local Supabase service URLs & keys
-corepack pnpm db:reset            # Reset local database and apply migrations/seeds
-corepack pnpm exec supabase test db # Run pgTAP database schema, RLS, and RPC security tests
-corepack pnpm db:stop             # Stop local Supabase Docker containers
+corepack pnpm dev:cms                # Start Vite dev server for apps/cms on port 5174
+corepack pnpm test:cms               # Run CMS Vitest suite (59 tests)
+corepack pnpm typecheck:cms          # Run strict TypeScript check (tsc -b)
+corepack pnpm build:cms            # Typecheck & build production bundle to apps/cms/dist
+corepack pnpm preview:cms          # Preview the built CMS bundle locally
+
+corepack pnpm db:start               # Start local Supabase stack in Docker (:54321-:54324)
+corepack pnpm db:status              # Print local Supabase service URLs & keys
+corepack pnpm db:reset               # Reset local DB, apply 0001-0007 migrations & seed.sql
+corepack pnpm exec supabase test db  # Run pgTAP schema, RLS, Storage & RPC suites (213 assertions)
+corepack pnpm db:stop                # Stop local Supabase Docker containers
 ```
 
 ## Local Supabase Development
@@ -121,7 +145,9 @@ corepack pnpm db:stop                # Stops local containers when finished
 - **Generated CV Fallback:** When `cvAsset.url` is provided, Navbar and Hero render a direct document link; when omitted and `cvAsset.generatedFallback === true`, they open an accessible print-to-PDF CV modal generated strictly from published portfolio data with `@media print` A4 styles.
 - **SEO & Client-Side Rendering Note:** `seoMetadata.ts` dynamically updates document titles, descriptions, `<link rel="canonical">` (when `canonicalBaseUrl` is configured), Open Graph, and Twitter/X card tags per route and cleans up on navigation. Because `apps/portfolio` uses client-side Vite rendering, crawler/social-preview prerendering (or static generation) and `sitemap.xml` generation remain scoped for production deployment hardening once the live domain is finalized.
 
-## Planned CMS & Backend Architecture
+## CMS & Backend Architecture (M5–M6 Complete, M7–M10 Deferred)
 
 - **Runtime Independence:** `apps/portfolio` remains independent of runtime Supabase queries in visitor browsers; it reads validated published portfolio content.
-- **Publish Pipeline (Planned):** `apps/cms` will authenticate a single owner account via Supabase Auth + PostgreSQL Row Level Security (RLS), manage draft revisions and staged/promoted media assets, and publish validated snapshots that trigger a Vercel Deploy Hook to rebuild `apps/portfolio`.
+- **Database Security & Allowlist (M5):** PostgreSQL RLS restricts base tables to allowlisted owners (`public.portfolio_admins`), revokes direct browser writes, excludes `private` helpers from PostgREST, and keeps publishing/visibility/media-deletion RPCs restricted to trusted `service_role` callers. See [docs/DATABASE.md](./docs/DATABASE.md).
+- **Private CMS (`apps/cms` — M6):** Uses browser-safe `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only, enforces `portfolio_admins` verification before rendering protected routes, supports local Mailpit password recovery (`/auth/recovery`), and displays a read-only overview dashboard and milestone placeholders (`/projects`..`/settings`). See [apps/cms/README.md](./apps/cms/README.md).
+- **Deferred Scope (M7–M10):** Draft editing, portfolio snapshot validation (`validatePortfolioData()`), trusted publishing/unpublishing UI (`M7`), remaining content editors and archival workflows (`M8`), media upload/promotion and theme customization (`M9`), and production domain/CORS/hosting hardening (`M10`) are not yet enabled.
