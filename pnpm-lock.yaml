@@ -267,6 +267,12 @@ importers:
       '@fontsource-variable/onest':
         specifier: ^5.3.2
         version: 5.3.2
+      '@shaijo-portfolio/content-schema':
+        specifier: workspace:*
+        version: link:../../packages/content-schema
+      '@shaijo-portfolio/portfolio-ui':
+        specifier: workspace:*
+        version: link:../../packages/portfolio-ui
       lucide-react:
         specifier: 1.88.0
         version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
@@ -316,6 +322,55 @@ importers:
       vite:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@24.19.4)(jiti@2.7.0)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.4)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0))
+
+  packages/content-schema:
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.4)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0))
+
+  packages/portfolio-ui:
+    dependencies:
+      '@shaijo-portfolio/content-schema':
+        specifier: workspace:*
+        version: link:../content-schema
+      lucide-react:
+        specifier: 1.88.0
+        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
+    devDependencies:
+      '@testing-library/dom':
+        specifier: 10.4.2
+        version: 10.4.2
+      '@testing-library/jest-dom':
+        specifier: 8.0.0
+        version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(@types/node@24.19.4)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)))
+      '@testing-library/react':
+        specifier: 16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
+      jsdom:
+        specifier: 31.0.1
+        version: 31.0.1(@noble/hashes@1.8.2)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.4)(jsdom@31.0.1(@noble/hashes@1.8.2))(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0))

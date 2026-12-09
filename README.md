@@ -7,7 +7,9 @@ Monorepo for Shaijo George's portfolio platform, containing an independent publi
 - **`apps/portfolio` (Implemented — M4 Complete):** Standalone public portfolio application featuring Hero, Selected Projects with category filters & `/projects/:slug` case studies, Experience, About, Skills, Education, Certifications, Contact, generated A4 print/PDF CV fallback, dynamic SEO metadata, and `vercel.json` SPA routing.
 - **`supabase/` (Implemented — M5 Complete):** Local Supabase CLI configuration (`supabase/config.jsonc`) with PostgreSQL 17 migrations `0001`–`0007` (content primitives, immutable revisions, relational links, slug redirects, audit log, media metadata, owner allowlist `portfolio_admins`, RLS policies, direct-write revocations, Storage buckets, and 11 public/owner/trusted RPCs), synthetic seed fixtures (`supabase/seed.sql`), and 213 pgTAP security/schema assertions.
 - **`apps/cms` (Implemented — M6 Foundation & Read-Only Dashboard):** Private owner CMS ("Portfolio Studio") featuring a browser-safe Supabase client, owner authentication and password recovery, `portfolio_admins` RLS verification, protected routing, responsive shell & module navigation, and a read-only overview dashboard. Content editing, uploads, publishing, and production deployment hardening arrive in M7–M10.
-- **`packages/` (Planned — M7+):** Shared TypeScript contracts and validation modules to be extracted cleanly once editing and draft-preview workflows share `validatePortfolioData()`.
+- **`packages/` (M7.1 — Active Shared Packages):**
+  - `@shaijo-portfolio/content-schema` (`packages/content-schema`) — zero-dependency canonical TypeScript schema types, `validatePortfolioData()`, `validateProjectItem()`, `isSafeUrl()`, and optional `slugRedirects` contract.
+  - `@shaijo-portfolio/portfolio-ui` (`packages/portfolio-ui`) — router-independent shared project presentation components (`FeaturedProjectPlate`, `ProjectCatalogueCard`, `ProjectMedia`, `ProjectCaseStudyContent`, `EzquelaDiagram`, `ParamparaDiagram`).
 - **Backend & hosting (M7–M10):** Independent Vercel deployments for `apps/portfolio` and `apps/cms`, hosted Supabase setup, deploy-hook triggers, and M10 production hardening.
 
 ## Monorepo Structure
@@ -55,7 +57,9 @@ shaijo-portfolio/
 │       └── vite.config.ts              # Vite dev/preview server on port 5174
 ├── docs/
 │   └── DATABASE.md                     # Canonical M5 schema, RLS, Storage & RPC reference
-├── packages/                           # Shared workspace packages (planned M7+)
+├── packages/
+│   ├── content-schema/                 # Shared schema contracts & validator (zero runtime deps)
+│   └── portfolio-ui/                   # Shared project presentation components (router-agnostic)
 ├── supabase/                           # Local Supabase config, migrations 0001-0007, seed & pgTAP tests
 │   ├── config.jsonc
 │   ├── migrations/
@@ -106,6 +110,14 @@ corepack pnpm test:cms               # Run CMS Vitest suite (59 tests)
 corepack pnpm typecheck:cms          # Run strict TypeScript check (tsc -b)
 corepack pnpm build:cms            # Typecheck & build production bundle to apps/cms/dist
 corepack pnpm preview:cms          # Preview the built CMS bundle locally
+
+corepack pnpm typecheck:content-schema # Typecheck @shaijo-portfolio/content-schema
+corepack pnpm test:content-schema      # Run content-schema validator tests
+corepack pnpm build:content-schema     # Build TypeScript output for content-schema
+
+corepack pnpm typecheck:portfolio-ui   # Typecheck @shaijo-portfolio/portfolio-ui
+corepack pnpm test:portfolio-ui        # Run shared project UI component tests
+corepack pnpm build:portfolio-ui       # Build TypeScript output for portfolio-ui
 
 corepack pnpm db:start               # Start local Supabase stack in Docker (:54321-:54324)
 corepack pnpm db:status              # Print local Supabase service URLs & keys
