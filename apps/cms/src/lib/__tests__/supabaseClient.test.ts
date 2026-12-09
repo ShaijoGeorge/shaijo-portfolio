@@ -20,6 +20,13 @@ afterEach(() => {
 
 describe('supabaseClient', () => {
   it('returns recoverable error state without throwing when env configuration is missing', () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
+    vi.stubEnv('VITE_SERVICE_ROLE_KEY', '');
+    vi.stubEnv('VITE_SUPABASE_SERVICE_ROLE_KEY', '');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
+    vi.stubEnv('VITE_SECRET_KEY', '');
+
     const state = getCmsSupabaseClientState();
     expect(state.ok).toBe(false);
     if (!state.ok) {

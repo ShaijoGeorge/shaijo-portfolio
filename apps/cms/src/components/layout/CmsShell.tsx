@@ -16,6 +16,7 @@ export function CmsShell({ pageTitle, sectionBadge, children }: CmsShellProps) {
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const drawerId = useId();
   const location = useLocation();
+  const prevPathnameRef = useRef(location.pathname);
 
   const closeMobileNav = useCallback(() => {
     setIsMobileNavOpen(false);
@@ -25,9 +26,12 @@ export function CmsShell({ pageTitle, sectionBadge, children }: CmsShellProps) {
     setIsMobileNavOpen(true);
   }, []);
 
-  // Automatically close the mobile drawer when navigating to any route.
+  // Automatically close the mobile drawer when navigating to a different route.
   useEffect(() => {
-    setIsMobileNavOpen(false);
+    if (prevPathnameRef.current !== location.pathname) {
+      prevPathnameRef.current = location.pathname;
+      setIsMobileNavOpen(false);
+    }
   }, [location.pathname]);
 
   return (

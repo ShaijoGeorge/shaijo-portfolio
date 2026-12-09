@@ -27,6 +27,7 @@ describe('CmsShell responsive navigation and accessibility', () => {
       expect(
         screen.getByRole('heading', { level: 1, name: /portfolio studio overview/i }),
       ).toBeInTheDocument();
+      expect(screen.getByText(/no cms records stored yet/i)).toBeInTheDocument();
     });
 
     const menuButton = screen.getByRole('button', { name: /open navigation menu/i });
