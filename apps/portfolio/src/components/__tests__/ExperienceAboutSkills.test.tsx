@@ -14,10 +14,9 @@ async function loadFixture(): Promise<PublishedPortfolioData> {
 }
 
 describe('ExperienceSection', () => {
-  it('sorts roles by sortOrder and preserves COFSO period labels across timeline and compact variants', async () => {
+  it('renders confirmed continuous COFSO employment period and progression, and sorts multiple entries by sortOrder across timeline and compact variants', async () => {
     const data = await loadFixture();
-    // Reverse order to prove sortOrder drives visual order
-    data.experience = [...data.experience].reverse();
+    expect(data.experience).toHaveLength(1);
 
     const { rerender } = render(
       <ExperienceSection
@@ -34,19 +33,42 @@ describe('ExperienceSection', () => {
     const section = document.getElementById('experience');
     expect(section).toHaveAttribute('data-layout-variant', 'timeline');
 
-    const roleTitles = screen
-      .getAllByRole('article')
-      .map((article) => within(article).getByRole('heading', { level: 3 }).textContent);
-    expect(roleTitles).toEqual(['Software Engineer', 'Junior Software Engineer']);
-
-    expect(screen.getByText('Approx. Jun 2025 – Oct 2026')).toBeInTheDocument();
-    expect(screen.getByText('Sep 2024 – Approx. Jun 2025')).toBeInTheDocument();
-    expect(screen.getAllByText(/COFSO Technologies · Kochi, India · Full-time/)).toHaveLength(2);
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Software Engineer' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('September 2024 – October 2026')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Joined as a Junior Software Engineer and was promoted to Software Engineer after approximately nine months\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('COFSO Technologies · Kochi, India · Full-time')).toBeInTheDocument();
+    expect(screen.queryByText(/Approx\.\s*Jun\s*2025/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Current role')).not.toBeInTheDocument();
+
+    // Reverse a multi-entry fixture to prove sortOrder drives visual order
+    const multiEntryData: PublishedPortfolioData = {
+      ...data,
+      experience: [
+        {
+          id: 'exp-earlier-fixture',
+          roleTitle: 'Engineering Intern',
+          company: 'Sample Systems',
+          location: 'Kochi, India',
+          isCurrent: false,
+          periodLabel: '2024',
+          summary: 'Built internal tooling prototypes.',
+          highlights: ['Implemented automated build verification checks.'],
+          stack: ['TypeScript'],
+          sortOrder: 1,
+        },
+        data.experience[0],
+      ],
+    };
 
     rerender(
       <ExperienceSection
-        data={data}
+        data={multiEntryData}
         config={{
           key: 'experience',
           enabled: true,
@@ -64,7 +86,7 @@ describe('ExperienceSection', () => {
       screen
         .getAllByRole('article')
         .map((article) => within(article).getByRole('heading', { level: 3 }).textContent),
-    ).toEqual(['Software Engineer', 'Junior Software Engineer']);
+    ).toEqual(['Software Engineer', 'Engineering Intern']);
   });
 
   it('renders optional employmentType and Current role badge only when present, and handles empty experience', async () => {

@@ -145,9 +145,14 @@ describe('CV / Resume access and generated ResumeModal', () => {
     expect(within(dialog).getByText('Available Q1')).toBeInTheDocument();
     expect(within(dialog).getByText(data.profile.resumeSummary)).toBeInTheDocument();
 
-    // Confirmed COFSO progression & approximate labels preserved verbatim
-    expect(within(dialog).getByText('Approx. Jun 2025 – Oct 2026')).toBeInTheDocument();
-    expect(within(dialog).getByText('Sep 2024 – Approx. Jun 2025')).toBeInTheDocument();
+    // Confirmed continuous COFSO period and progression preserved without unconfirmed promotion month
+    expect(within(dialog).getByText('September 2024 – October 2026')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        /Joined as a Junior Software Engineer and was promoted to Software Engineer after approximately nine months\./,
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Approx\.\s*Jun\s*2025/i)).not.toBeInTheDocument();
 
     // Education & all 7 certifications preserved without fabricated dates/grades
     expect(
@@ -162,8 +167,11 @@ describe('CV / Resume access and generated ResumeModal', () => {
 
     const plainText = buildPlainTextCv(data);
     expect(plainText).toContain('Custom Owner Name — Software Developer');
-    expect(plainText).toContain('Approx. Jun 2025 – Oct 2026');
-    expect(plainText).toContain('Sep 2024 – Approx. Jun 2025');
+    expect(plainText).toContain('September 2024 – October 2026');
+    expect(plainText).toContain(
+      'Joined as a Junior Software Engineer and was promoted to Software Engineer after approximately nine months.',
+    );
+    expect(plainText).not.toMatch(/Approx\.\s*Jun\s*2025/i);
     expect(plainText).toContain('ICT Academy of Kerala (05/2022)');
   });
 
