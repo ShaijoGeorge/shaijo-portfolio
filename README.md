@@ -5,6 +5,7 @@ Monorepo for Shaijo George's portfolio platform, structured around a standalone 
 ## Overview & Status
 
 - **`apps/portfolio` (Implemented):** Complete public portfolio application featuring Hero, Selected Projects with category filters & `/projects/:slug` case studies, Experience, About, Skills, Education, Certifications, Contact, generated A4 print/PDF CV fallback, dynamic SEO metadata, and `vercel.json` SPA routing.
+- **`supabase/` (Local Foundation Setup):** Local Supabase CLI configuration (`supabase/config.jsonc`) pinned as a root devDependency for local PostgreSQL 17, Auth, and Storage emulation. Migrations, RLS policies, and storage buckets follow in upcoming M5 increments.
 - **`apps/cms` (Planned):** Private owner dashboard for managing drafts, revisions, media assets, section layouts, and theme presets.
 - **`packages/` (Planned):** Shared TypeScript contracts, validation utilities, and UI modules to be extracted when `apps/cms` consumes them.
 - **Backend & hosting (Planned):** Supabase (PostgreSQL, Auth, Storage) for CMS storage/publishing workflows and independent Vercel projects for `apps/portfolio` and `apps/cms`.
@@ -40,7 +41,10 @@ shaijo-portfolio/
 │   │   └── vite.config.ts
 │   └── cms/                            # Private CMS app (planned)
 ├── packages/                           # Shared workspace packages (planned)
+├── supabase/                           # Local Supabase CLI configuration
+│   └── config.jsonc
 ├── .editorconfig
+├── .env.example
 ├── .gitignore
 ├── package.json
 ├── pnpm-lock.yaml
@@ -78,7 +82,35 @@ corepack pnpm test:portfolio      # Run Vitest unit & component suite (68 tests)
 corepack pnpm typecheck:portfolio # Run strict TypeScript check (tsc -b)
 corepack pnpm build:portfolio     # Typecheck & build production bundle to apps/portfolio/dist
 corepack pnpm preview:portfolio   # Preview the production bundle locally
+
+corepack pnpm db:start            # Start local Supabase stack in Docker
+corepack pnpm db:status           # Print local Supabase service URLs & keys
+corepack pnpm db:reset            # Reset local database and apply migrations/seeds
+corepack pnpm db:stop             # Stop local Supabase Docker containers
 ```
+
+## Local Supabase Development
+
+Prerequisites:
+
+- Docker Desktop (running)
+- Supabase CLI (installed locally via root `devDependencies`; invoke with `corepack pnpm exec supabase` or the `db:*` root scripts above—no global install required)
+
+Common local workflow:
+
+```powershell
+corepack pnpm db:start   # Boots PostgreSQL 17, Auth, Storage, Studio, and API containers
+corepack pnpm db:status  # Displays local API URL and anon/service_role keys for local testing
+corepack pnpm db:reset   # Reapplies migrations cleanly from scratch
+corepack pnpm db:stop    # Stops local containers when finished
+```
+
+### Environment Variables & Separation
+
+- Copy `.env.example` to a local ignored `.env` file when working with local or future CMS database scripts. Never commit real credentials or `.env` files.
+- `SUPABASE_SERVICE_ROLE_KEY` is **server-side only** and must never appear in browser bundles, `VITE_*` variables, or public snapshots.
+- Local development uses Dockerized local Supabase containers (`http://127.0.0.1:54321`) completely separate from any future hosted production project, with public signup and anonymous sign-ins disabled in `supabase/config.jsonc`.
+- **`apps/portfolio` remains independent of Supabase at runtime:** no Supabase SDK or `VITE_SUPABASE_*` keys are included in the public portfolio bundle.
 
 ## Public Portfolio Architecture
 
