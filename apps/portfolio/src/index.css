@@ -186,7 +186,8 @@
     color: #0d1321 !important;
   }
 
-  body.printing-cv .no-print {
+  body.printing-cv .no-print,
+  body.printing-cv > #root {
     display: none !important;
   }
 

@@ -1,7 +1,17 @@
+import { useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router';
+import { applyDocumentMetadata } from '../lib/seoMetadata';
 
 export function NotFoundPage() {
+  useEffect(() => {
+    applyDocumentMetadata({
+      title: 'Page Not Found | Shaijo George',
+      description: 'The requested route does not exist in this portfolio application.',
+      type: 'website',
+    });
+  }, []);
+
   return (
     <main className="drafting-grid-light flex min-h-screen items-center justify-center bg-[var(--bg-paper)] px-5 py-12 text-[var(--ink-primary)] sm:px-8">
       <section className="w-full max-w-lg rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 shadow-[var(--shadow-plate)]">
