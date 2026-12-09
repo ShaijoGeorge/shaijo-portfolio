@@ -63,8 +63,13 @@ export function ProjectDetailPage({
     }
 
     const { project, portfolio } = state;
-    const { defaultSeoTitle, defaultSeoDescription, siteName } =
-      portfolio.siteSettings;
+    const {
+      defaultSeoTitle,
+      defaultSeoDescription,
+      siteName,
+      canonicalBaseUrl,
+      defaultSocialImage,
+    } = portfolio.siteSettings;
 
     const projectTitle =
       project.seo?.title ?? `${project.title} — ${project.subtitle} | ${siteName}`;
@@ -73,12 +78,23 @@ export function ProjectDetailPage({
     applyDocumentMetadata({
       title: projectTitle,
       description: projectDescription,
+      siteName,
+      type: 'article',
+      canonicalBaseUrl,
+      routePath: `/projects/${project.slug}`,
+      socialImage: project.seo?.socialImage,
+      fallbackSocialImage: defaultSocialImage,
     });
 
     return () => {
       applyDocumentMetadata({
         title: defaultSeoTitle,
         description: defaultSeoDescription,
+        siteName,
+        type: 'website',
+        canonicalBaseUrl,
+        routePath: '/',
+        fallbackSocialImage: defaultSocialImage,
       });
     };
   }, [state]);
