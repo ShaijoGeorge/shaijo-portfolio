@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { FileText, Menu, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import {
   isDestinationAvailable,
@@ -25,6 +25,7 @@ export interface NavbarProps {
   socialLinks: ProfessionalLinkItem[];
   sectionConfiguration: SectionConfiguration;
   registeredSections: ReadonlySet<SectionKey>;
+  onOpenGeneratedCv?: () => void;
 }
 
 export function Navbar({
@@ -34,6 +35,7 @@ export function Navbar({
   socialLinks,
   sectionConfiguration,
   registeredSections,
+  onOpenGeneratedCv,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileMenuId = useId();
@@ -66,6 +68,10 @@ export function Navbar({
   const hasCvUrl = Boolean(
     profile.cvAsset.url && isSafeUrl(profile.cvAsset.url, { allowRelative: true }),
   );
+  const hasCvFallback =
+    !hasCvUrl &&
+    profile.cvAsset.generatedFallback === true &&
+    Boolean(onOpenGeneratedCv);
 
   const closeMenu = useCallback((options?: { restoreFocus?: boolean }) => {
     setMobileOpen(false);
@@ -106,7 +112,7 @@ export function Navbar({
       <span className="font-display whitespace-nowrap text-lg font-bold tracking-tight text-[var(--ink-primary)]">
         {siteSettings.siteName}
       </span>
-      <span className="hidden whitespace-nowrap font-mono-tech text-xs text-[var(--ink-tertiary)] sm:inline">
+      <span className="hidden whitespace-nowrap font-mono-tech text-xs text-[var(--ink-tertiary)] sm:inline lg:hidden xl:inline">
         {profile.professionalTitle}
       </span>
     </>
@@ -160,16 +166,26 @@ export function Navbar({
               href={profile.cvAsset.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-9 shrink-0 whitespace-nowrap items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-primary)] no-underline transition-colors hover:border-[var(--ink-primary)]"
+              className="inline-flex min-h-9 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-primary)] no-underline transition-colors hover:border-[var(--ink-primary)]"
             >
-              {profile.cvAsset.label}
+              <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
+              <span>{profile.cvAsset.label}</span>
             </a>
+          ) : hasCvFallback ? (
+            <button
+              type="button"
+              onClick={onOpenGeneratedCv}
+              className="inline-flex min-h-9 shrink-0 cursor-pointer whitespace-nowrap items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)]"
+            >
+              <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
+              <span>{profile.cvAsset.label}</span>
+            </button>
           ) : null}
 
           {visibleSocialLinks.length > 0 ? (
             <div
               className={`flex shrink-0 items-center gap-3.5 xl:gap-4 ${
-                visibleNavigation.length > 0 || hasCvUrl
+                visibleNavigation.length > 0 || hasCvUrl || hasCvFallback
                   ? 'border-l border-[var(--border-light)] pl-4 xl:pl-5'
                   : ''
               }`}
@@ -242,10 +258,23 @@ export function Navbar({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => closeMenu({ restoreFocus: false })}
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-paper)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-primary)] no-underline"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-paper)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-primary)] no-underline"
               >
-                {profile.cvAsset.label}
+                <FileText className="h-4 w-4 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
+                <span>{profile.cvAsset.label}</span>
               </a>
+            ) : hasCvFallback ? (
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu({ restoreFocus: false });
+                  onOpenGeneratedCv?.();
+                }}
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-paper)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-primary)]"
+              >
+                <FileText className="h-4 w-4 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
+                <span>{profile.cvAsset.label}</span>
+              </button>
             ) : null}
 
             {visibleSocialLinks.length > 0 ? (

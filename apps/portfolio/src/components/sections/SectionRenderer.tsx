@@ -18,6 +18,7 @@ export interface SectionRenderProps<K extends SectionKey = SectionKey> {
   data: PublishedPortfolioData;
   config: SectionConfigEntry<K>;
   registeredSections: ReadonlySet<SectionKey>;
+  onOpenGeneratedCv?: () => void;
 }
 
 export type SectionRegistry = Partial<{
@@ -51,11 +52,13 @@ export const DEFAULT_REGISTERED_SECTIONS: ReadonlySet<SectionKey> =
 export interface SectionRendererProps {
   data: PublishedPortfolioData;
   registry?: SectionRegistry;
+  onOpenGeneratedCv?: () => void;
 }
 
 export function SectionRenderer({
   data,
   registry = DEFAULT_SECTION_REGISTRY,
+  onOpenGeneratedCv,
 }: SectionRendererProps) {
   const orderedSections = getOrderedEnabledSections(data.sectionConfiguration);
   const registeredSections = getRegisteredSectionKeys(registry);
@@ -77,6 +80,7 @@ export function SectionRenderer({
             data={data}
             config={entry}
             registeredSections={registeredSections}
+            onOpenGeneratedCv={onOpenGeneratedCv}
           />
         );
       })}

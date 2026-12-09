@@ -1,6 +1,8 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
+import { isSafeUrl } from '../../lib/validatePortfolio';
 import type { PublishedPortfolioData, ThemeTokens } from '../../types/portfolio';
+import { ResumeModal } from '../cv/ResumeModal';
 import {
   DEFAULT_SECTION_REGISTRY,
   getRegisteredSectionKeys,
@@ -43,9 +45,18 @@ export function PortfolioShell({
   sectionRegistry = DEFAULT_SECTION_REGISTRY,
   children,
 }: PortfolioShellProps) {
+  const [cvModalOpen, setCvModalOpen] = useState(false);
   const registeredSections = getRegisteredSectionKeys(sectionRegistry);
   const themeStyle = buildThemeStyle(data.sectionConfiguration.theme.tokens);
   const location = useLocation();
+  const hasCvUrl = Boolean(
+    data.profile.cvAsset.url &&
+      isSafeUrl(data.profile.cvAsset.url, { allowRelative: true }),
+  );
+  const openGeneratedCv =
+    !hasCvUrl && data.profile.cvAsset.generatedFallback === true
+      ? () => setCvModalOpen(true)
+      : undefined;
 
   useEffect(() => {
     if (children !== undefined || !location.hash) {
@@ -88,17 +99,32 @@ export function PortfolioShell({
         socialLinks={data.socialLinks}
         sectionConfiguration={data.sectionConfiguration}
         registeredSections={registeredSections}
+        onOpenGeneratedCv={openGeneratedCv}
       />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="no-print flex-1 focus:outline-none"
+      >
         {children !== undefined ? (
           children
         ) : (
-          <SectionRenderer data={data} registry={sectionRegistry} />
+          <SectionRenderer
+            data={data}
+            registry={sectionRegistry}
+            onOpenGeneratedCv={openGeneratedCv}
+          />
         )}
       </main>
 
       <Footer siteSettings={data.siteSettings} />
+
+      <ResumeModal
+        open={cvModalOpen}
+        onClose={() => setCvModalOpen(false)}
+        data={data}
+      />
     </div>
   );
 }
