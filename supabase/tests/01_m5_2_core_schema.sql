@@ -9,7 +9,7 @@ BEGIN
 END
 $$;
 
-SELECT extensions.plan(60);
+SELECT extensions.plan(59);
 
 -- 1. Schema and table presence
 SELECT extensions.has_schema('private', 'private schema exists');
@@ -542,27 +542,6 @@ SELECT extensions.lives_ok(
     VALUES ('30000000-0000-4000-8000-000000000008', '40000000-0000-4000-8000-000000000002', 'certificate')
   $$,
   'content_revision_media allows PDF certificate asset on certification revision'
-);
-
-SELECT extensions.is(
-  (
-    SELECT count(*)::integer
-      FROM pg_catalog.pg_policies
-     WHERE schemaname = 'public'
-       AND tablename IN (
-         'portfolio_admins',
-         'content_items',
-         'content_revisions',
-         'project_revision_skills',
-         'skill_category_memberships',
-         'content_slug_redirects',
-         'content_audit_events',
-         'media_assets',
-         'content_revision_media'
-       )
-  ),
-  0,
-  'M5.2 does not prematurely create M5.3 RLS policies'
 );
 
 SELECT * FROM extensions.finish();
