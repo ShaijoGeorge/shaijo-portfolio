@@ -86,6 +86,7 @@ corepack pnpm preview:portfolio   # Preview the production bundle locally
 corepack pnpm db:start            # Start local Supabase stack in Docker
 corepack pnpm db:status           # Print local Supabase service URLs & keys
 corepack pnpm db:reset            # Reset local database and apply migrations/seeds
+corepack pnpm exec supabase test db # Run pgTAP database schema, RLS, and RPC security tests
 corepack pnpm db:stop             # Stop local Supabase Docker containers
 ```
 
@@ -101,8 +102,9 @@ Common local workflow:
 ```powershell
 corepack pnpm db:start   # Boots PostgreSQL 17, Auth, Storage, Studio, and API containers
 corepack pnpm db:status  # Displays local API URL and anon/service_role keys for local testing
-corepack pnpm db:reset   # Reapplies migrations cleanly from scratch
-corepack pnpm db:stop    # Stops local containers when finished
+corepack pnpm db:reset               # Reapplies migrations cleanly from scratch and runs synthetic supabase/seed.sql
+corepack pnpm exec supabase test db  # Runs pgTAP tests under supabase/tests/
+corepack pnpm db:stop                # Stops local containers when finished
 ```
 
 ### Environment Variables & Separation

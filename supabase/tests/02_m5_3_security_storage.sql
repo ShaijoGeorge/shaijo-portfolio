@@ -316,15 +316,15 @@ SELECT pg_catalog.set_config(
 );
 
 SELECT extensions.is(private.is_portfolio_admin(), true, 'allowlisted owner receives true from private.is_portfolio_admin()');
-SELECT extensions.is((SELECT count(*)::integer FROM public.portfolio_admins), 1, 'owner can read own portfolio_admins entry');
-SELECT extensions.is((SELECT count(*)::integer FROM public.content_items), 3, 'owner can read content_items');
-SELECT extensions.is((SELECT count(*)::integer FROM public.content_revisions), 1, 'owner can read content_revisions');
-SELECT extensions.is((SELECT count(*)::integer FROM public.project_revision_skills), 1, 'owner can read project_revision_skills');
-SELECT extensions.is((SELECT count(*)::integer FROM public.skill_category_memberships), 1, 'owner can read skill_category_memberships');
-SELECT extensions.is((SELECT count(*)::integer FROM public.content_slug_redirects), 1, 'owner can read content_slug_redirects');
-SELECT extensions.is((SELECT count(*)::integer FROM public.content_audit_events), 1, 'owner can read content_audit_events');
-SELECT extensions.is((SELECT count(*)::integer FROM public.media_assets), 1, 'owner can read media_assets');
-SELECT extensions.is((SELECT count(*)::integer FROM public.content_revision_media), 1, 'owner can read content_revision_media');
+SELECT extensions.is((SELECT count(*)::integer FROM public.portfolio_admins WHERE user_id = '11111111-1111-4111-8111-111111111111'), 1, 'owner can read own portfolio_admins entry');
+SELECT extensions.is((SELECT count(*)::integer FROM public.content_items WHERE id IN ('21000000-0000-4000-8000-000000000001', '21000000-0000-4000-8000-000000000002', '21000000-0000-4000-8000-000000000003')), 3, 'owner can read content_items');
+SELECT extensions.is((SELECT count(*)::integer FROM public.content_revisions WHERE id = '31000000-0000-4000-8000-000000000001'), 1, 'owner can read content_revisions');
+SELECT extensions.is((SELECT count(*)::integer FROM public.project_revision_skills WHERE project_revision_id = '31000000-0000-4000-8000-000000000001'), 1, 'owner can read project_revision_skills');
+SELECT extensions.is((SELECT count(*)::integer FROM public.skill_category_memberships WHERE skill_item_id = '21000000-0000-4000-8000-000000000002'), 1, 'owner can read skill_category_memberships');
+SELECT extensions.is((SELECT count(*)::integer FROM public.content_slug_redirects WHERE content_item_id = '21000000-0000-4000-8000-000000000001'), 1, 'owner can read content_slug_redirects');
+SELECT extensions.is((SELECT count(*)::integer FROM public.content_audit_events WHERE content_item_id = '21000000-0000-4000-8000-000000000001'), 1, 'owner can read content_audit_events');
+SELECT extensions.is((SELECT count(*)::integer FROM public.media_assets WHERE id = '41000000-0000-4000-8000-000000000001'), 1, 'owner can read media_assets');
+SELECT extensions.is((SELECT count(*)::integer FROM public.content_revision_media WHERE revision_id = '31000000-0000-4000-8000-000000000001'), 1, 'owner can read content_revision_media');
 SELECT extensions.is((SELECT count(*)::integer FROM storage.buckets WHERE id IN ('portfolio-staging', 'portfolio-public')), 2, 'owner can inspect configured portfolio buckets');
 SELECT extensions.is((SELECT count(*)::integer FROM storage.objects WHERE bucket_id = 'portfolio-public'), 1, 'owner can list portfolio-public objects');
 

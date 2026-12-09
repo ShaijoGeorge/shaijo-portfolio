@@ -87,6 +87,14 @@ SELECT extensions.throws_ok(
 );
 
 -- Active singleton enforcement vs archived singleton allowance
+-- Archive any seeded active singletons inside this rollback-only test transaction
+-- so singleton constraint checks remain repeatable alongside local seed data.
+UPDATE public.content_items
+   SET published_is_enabled = false,
+       archived_at = pg_catalog.now()
+ WHERE content_type IN ('profile', 'site_settings', 'section_configuration')
+   AND archived_at IS NULL;
+
 INSERT INTO public.content_items (id, content_type, archived_at)
 VALUES ('20000000-0000-4000-8000-000000000000', 'profile', pg_catalog.now());
 
