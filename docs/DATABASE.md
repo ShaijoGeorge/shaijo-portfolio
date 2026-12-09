@@ -70,7 +70,7 @@ All 11 functions pin `SET search_path = ''`, schema-qualify all objects, and rev
 
 ## 6. Local Seed & pgTAP Verification Workflow
 
-Synthetic local development data lives in [supabase/seed.sql](../supabase/seed.sql) (`.test` emails and clearly synthetic IDs/content only—never real owner credentials or production data).
+Synthetic local development data lives in [supabase/seed.sql](../supabase/seed.sql) (`.test` emails, confirmed local-only GoTrue identities in `auth.users` / `auth.identities`, and clearly synthetic IDs/content only—never real owner credentials or production data).
 
 ```powershell
 corepack pnpm db:start

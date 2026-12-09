@@ -69,11 +69,13 @@ describe('ProjectDetailPage, routing, SEO, cross-route anchors, and Vercel confi
     expect(relatedTitles).not.toContain('SimplifyThem');
     expect(relatedTitles).toEqual(['Verso', 'Ezquela', 'Parampara']);
 
-    // SEO metadata updated on mount
-    expect(document.title).toBe('SimplifyThem Case Study | Custom SEO Title');
-    expect(
-      document.querySelector('meta[name="description"]')?.getAttribute('content'),
-    ).toBe('Custom SEO description for SimplifyThem ERP.');
+    // SEO metadata updated asynchronously via passive useEffect
+    await waitFor(() => {
+      expect(document.title).toBe('SimplifyThem Case Study | Custom SEO Title');
+      expect(
+        document.querySelector('meta[name="description"]')?.getAttribute('content'),
+      ).toBe('Custom SEO description for SimplifyThem ERP.');
+    });
 
     // Restores default metadata on unmount
     unmount();
@@ -438,18 +440,20 @@ describe('ProjectDetailPage, routing, SEO, cross-route anchors, and Vercel confi
       await screen.findByRole('heading', { level: 1, name: 'SimplifyThem' }),
     ).toBeInTheDocument();
 
-    expect(
-      document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'),
-    ).toBe('https://portfolio.example.com/projects/simplifythem');
-    expect(
-      document.head.querySelector('meta[property="og:image"]')?.getAttribute('content'),
-    ).toBe('https://portfolio.example.com/assets/simplifythem.webp');
-    expect(
-      document.head.querySelector('meta[property="og:type"]')?.getAttribute('content'),
-    ).toBe('article');
-    expect(
-      document.head.querySelector('meta[name="twitter:card"]')?.getAttribute('content'),
-    ).toBe('summary_large_image');
+    await waitFor(() => {
+      expect(
+        document.head.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+      ).toBe('https://portfolio.example.com/projects/simplifythem');
+      expect(
+        document.head.querySelector('meta[property="og:image"]')?.getAttribute('content'),
+      ).toBe('https://portfolio.example.com/assets/simplifythem.webp');
+      expect(
+        document.head.querySelector('meta[property="og:type"]')?.getAttribute('content'),
+      ).toBe('article');
+      expect(
+        document.head.querySelector('meta[name="twitter:card"]')?.getAttribute('content'),
+      ).toBe('summary_large_image');
+    });
 
     unmount();
 

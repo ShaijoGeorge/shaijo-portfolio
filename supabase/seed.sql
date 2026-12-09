@@ -5,14 +5,26 @@
 BEGIN;
 
 -- 1. Synthetic local auth identities (never real owner accounts or credentials)
+-- LOCAL DEVELOPMENT ONLY: synthetic .test accounts and password hashes for local Supabase Auth testing.
+-- Never reuse these synthetic credentials or seed rows in hosted staging or production projects.
 INSERT INTO auth.users (
   id,
   instance_id,
   aud,
   role,
   email,
+  encrypted_password,
+  email_confirmed_at,
+  confirmation_token,
+  recovery_token,
+  email_change_token_new,
+  email_change,
+  email_change_token_current,
+  reauthentication_token,
   raw_app_meta_data,
   raw_user_meta_data,
+  is_sso_user,
+  is_anonymous,
   created_at,
   updated_at
 )
@@ -23,8 +35,18 @@ VALUES
     'authenticated',
     'authenticated',
     'owner.dev@portfolio.test',
+    extensions.crypt('LocalDevCms!2026', extensions.gen_salt('bf')),
+    pg_catalog.now(),
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"display_name":"Synthetic Dev Owner"}'::jsonb,
+    false,
+    false,
     pg_catalog.now(),
     pg_catalog.now()
   ),
@@ -34,12 +56,65 @@ VALUES
     'authenticated',
     'authenticated',
     'nonowner.dev@portfolio.test',
+    extensions.crypt('LocalDevCms!2026', extensions.gen_salt('bf')),
+    pg_catalog.now(),
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
     '{"provider":"email","providers":["email"]}'::jsonb,
     '{"display_name":"Synthetic Non-Owner"}'::jsonb,
+    false,
+    false,
     pg_catalog.now(),
     pg_catalog.now()
   )
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO auth.identities (
+  id,
+  user_id,
+  provider_id,
+  identity_data,
+  provider,
+  last_sign_in_at,
+  created_at,
+  updated_at
+)
+VALUES
+  (
+    '00000000-0000-4000-b000-000000000001',
+    '00000000-0000-4000-a000-000000000001',
+    '00000000-0000-4000-a000-000000000001',
+    pg_catalog.jsonb_build_object(
+      'sub', '00000000-0000-4000-a000-000000000001',
+      'email', 'owner.dev@portfolio.test',
+      'email_verified', true,
+      'phone_verified', false
+    ),
+    'email',
+    pg_catalog.now(),
+    pg_catalog.now(),
+    pg_catalog.now()
+  ),
+  (
+    '00000000-0000-4000-b000-000000000002',
+    '00000000-0000-4000-a000-000000000002',
+    '00000000-0000-4000-a000-000000000002',
+    pg_catalog.jsonb_build_object(
+      'sub', '00000000-0000-4000-a000-000000000002',
+      'email', 'nonowner.dev@portfolio.test',
+      'email_verified', true,
+      'phone_verified', false
+    ),
+    'email',
+    pg_catalog.now(),
+    pg_catalog.now(),
+    pg_catalog.now()
+  )
+ON CONFLICT (provider_id, provider) DO NOTHING;
 
 INSERT INTO public.portfolio_admins (user_id, created_by)
 VALUES (
