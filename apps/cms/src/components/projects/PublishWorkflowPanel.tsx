@@ -32,7 +32,14 @@ interface PendingConfirmationState {
 }
 
 export interface PublishWorkflowPanelProps {
-  readonly mode: 'project' | 'experience' | 'skill' | 'skill_category' | 'workspace';
+  readonly mode:
+    | 'project'
+    | 'experience'
+    | 'skill'
+    | 'skill_category'
+    | 'education'
+    | 'certification'
+    | 'workspace';
   readonly client: CmsSupabaseClient;
   readonly itemTitle?: string;
   readonly projectItem?: CmsProjectItemRow;
@@ -107,13 +114,15 @@ function stageBadgeClass(ok: boolean, status?: string): string {
 }
 
 const ENTITY_MODE_LABELS: Record<
-  'project' | 'experience' | 'skill' | 'skill_category',
+  'project' | 'experience' | 'skill' | 'skill_category' | 'education' | 'certification',
   string
 > = {
   project: 'Project',
   experience: 'Experience',
   skill: 'Skill',
   skill_category: 'Skill Category',
+  education: 'Education',
+  certification: 'Certification',
 };
 
 function deployStateLabel(status: PortfolioPublishStateRecord['last_deploy_status']): string {

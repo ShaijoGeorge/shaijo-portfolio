@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { mockPortfolioData } from '../../../apps/portfolio/src/data/mockPortfolio';
 import type {
   ArticleItem,
+  CertificationItem,
+  EducationItem,
   ExperienceItem,
   ProjectItem,
   PublishedPortfolioData,
@@ -12,6 +14,8 @@ import {
   getOrderedEnabledSections,
   isSafeUrl,
   PortfolioValidationError,
+  validateCertificationItem,
+  validateEducationItem,
   validateExperienceItem,
   validatePortfolioData,
   validateProjectItem,
@@ -490,5 +494,47 @@ describe('validateSkillItem & validateSkillCategoryItem', () => {
         draftSkillIds: ['x'],
       }),
     ).toThrowError(/draftSkillIds/);
+  });
+});
+
+describe('validateEducationItem & validateCertificationItem', () => {
+  it('validates standalone EducationItem and CertificationItem records strictly', () => {
+    const validEdu: EducationItem = structuredClone(mockPortfolioData.education[0]);
+    expect(validateEducationItem(validEdu)).toEqual(validEdu);
+
+    expect(() =>
+      validateEducationItem({
+        ...validEdu,
+        startDate: '2020',
+      }),
+    ).toThrowError(/startDate/);
+
+    expect(() =>
+      validateEducationItem({
+        ...validEdu,
+        gpa: '9.0',
+      }),
+    ).toThrowError(/gpa is not an allowed public property/);
+
+    const validCert: CertificationItem = structuredClone(mockPortfolioData.certifications[0]);
+    expect(validateCertificationItem(validCert)).toEqual(validCert);
+
+    expect(() =>
+      validateCertificationItem({
+        ...validCert,
+        credentialUrl: 'javascript:alert(1)',
+      }),
+    ).toThrowError(/credentialUrl/);
+
+    expect(() =>
+      validateCertificationItem({
+        ...validCert,
+        media: {
+          id: 'media-cert-1',
+          url: '/storage/v1/object/public/portfolio-public/certs/cert.webp',
+          altText: 'Verified certificate preview',
+        },
+      }),
+    ).not.toThrow();
   });
 });

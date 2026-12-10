@@ -6,7 +6,13 @@ import { useAuth } from './hooks/useAuth';
 import { CMS_PLACEHOLDER_MODULES } from './lib/cmsModules';
 import type { CmsSupabaseClient } from './lib/supabaseClient';
 import { AuthRecoveryPage } from './pages/AuthRecoveryPage';
+import { CertificationEditorPage } from './pages/CertificationEditorPage';
+import { CertificationPreviewPage } from './pages/CertificationPreviewPage';
+import { CertificationsPage } from './pages/CertificationsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { EducationEditorPage } from './pages/EducationEditorPage';
+import { EducationPage } from './pages/EducationPage';
+import { EducationPreviewPage } from './pages/EducationPreviewPage';
 import { ExperienceEditorPage } from './pages/ExperienceEditorPage';
 import { ExperiencePage } from './pages/ExperiencePage';
 import { ExperiencePreviewPage } from './pages/ExperiencePreviewPage';
@@ -74,6 +80,14 @@ export function CmsRoutes() {
         <Route path="/skills/categories/new" element={<SkillCategoryEditorPage />} />
         <Route path="/skills/categories/:categoryId/edit" element={<SkillCategoryEditorPage />} />
         <Route path="/skills/categories/:categoryId/preview" element={<SkillCategoryPreviewPage />} />
+        <Route path="/education" element={<EducationPage />} />
+        <Route path="/education/new" element={<EducationEditorPage />} />
+        <Route path="/education/:educationId/edit" element={<EducationEditorPage />} />
+        <Route path="/education/:educationId/preview" element={<EducationPreviewPage />} />
+        <Route path="/certifications" element={<CertificationsPage />} />
+        <Route path="/certifications/new" element={<CertificationEditorPage />} />
+        <Route path="/certifications/:certificationId/edit" element={<CertificationEditorPage />} />
+        <Route path="/certifications/:certificationId/preview" element={<CertificationPreviewPage />} />
         {CMS_PLACEHOLDER_MODULES.map((mod) => (
           <Route
             key={mod.key}
@@ -83,7 +97,7 @@ export function CmsRoutes() {
                 moduleKey={
                   mod.key as Exclude<
                     typeof mod.key,
-                    'dashboard' | 'projects' | 'experience' | 'skills'
+                    'dashboard' | 'projects' | 'experience' | 'skills' | 'education' | 'certifications'
                   >
                 }
               />

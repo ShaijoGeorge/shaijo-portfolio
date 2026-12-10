@@ -1,4 +1,7 @@
-import { PORTFOLIO_SCHEMA_VERSION } from '@shaijo-portfolio/content-schema';
+import {
+  PORTFOLIO_SCHEMA_VERSION,
+  type PublishedPortfolioData,
+} from '@shaijo-portfolio/content-schema';
 import {
   classifyDashboardQueryError,
   fetchAllPaginatedRows,
@@ -369,4 +372,73 @@ export async function saveContentDraftChecked(
       error: classifyContentSaveRpcError(err),
     };
   }
+}
+
+export function createBasePreviewPortfolio(options: {
+  readonly defaultSeoTitle: string;
+  readonly education?: PublishedPortfolioData['education'];
+  readonly certifications?: PublishedPortfolioData['certifications'];
+  readonly experience?: PublishedPortfolioData['experience'];
+  readonly skillCategories?: PublishedPortfolioData['skillCategories'];
+  readonly sectionConfig?: PublishedPortfolioData['sectionConfiguration']['sections'];
+}): PublishedPortfolioData {
+  return {
+    schemaVersion: PORTFOLIO_SCHEMA_VERSION,
+    siteSettings: {
+      siteName: 'Portfolio Studio Preview',
+      defaultSeoTitle: options.defaultSeoTitle,
+      defaultSeoDescription: 'Private CMS draft preview',
+      footerTagline: 'Private Draft Preview',
+      copyrightOwner: 'Portfolio Studio',
+    },
+    navigation: [],
+    profile: {
+      displayName: 'Portfolio Owner',
+      professionalTitle: 'Software Engineer',
+      headline: 'Preview Headline',
+      subheadline: 'Preview Subheadline',
+      resumeSummary: 'Preview Summary',
+      aboutHeading: 'About',
+      aboutParagraphs: ['Preview environment'],
+      focusAreas: [{ id: 'fa-preview', area: 'Preview', detail: 'Preview environment' }],
+      locationLabel: 'Private Preview',
+      cvAsset: { id: 'cv-preview', label: 'CV', generatedFallback: true },
+      heroCtas: [],
+    },
+    projects: [],
+    experience: options.experience ?? [],
+    skillCategories: options.skillCategories ?? [],
+    education: options.education ?? [],
+    certifications: options.certifications ?? [],
+    articles: [],
+    socialLinks: [],
+    contactLinks: [],
+    sectionConfiguration: {
+      sections: options.sectionConfig ?? [
+        {
+          key: 'hero',
+          enabled: true,
+          order: 0,
+          layoutVariant: 'split',
+        },
+      ],
+      theme: {
+        preset: 'daylight-dossier',
+        typography: 'dossier-sans',
+        tokens: {
+          accent: '#B45309',
+          accentHover: '#92400E',
+          paper: '#FBFBF9',
+          stone: '#E5E7EB',
+          surface: '#FFFFFF',
+          prussian: '#0F172A',
+          textPrimary: '#111827',
+        },
+      },
+      projectPresentation: {
+        cardVariant: 'alternating-plate',
+        caseStudyVariant: 'full-page',
+      },
+    },
+  };
 }

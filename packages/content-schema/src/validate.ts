@@ -11,6 +11,8 @@ import {
   SECTION_LAYOUT_VARIANTS,
   THEME_PRESETS,
   TYPOGRAPHY_PRESETS,
+  type CertificationItem,
+  type EducationItem,
   type ExperienceItem,
   type ProjectItem,
   type PublishedPortfolioData,
@@ -739,6 +741,95 @@ export function validateSkillCategoryItem(input: unknown): SkillCategoryItem {
   return input as SkillCategoryItem;
 }
 
+function validateEducationItemEntry(
+  edu: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenIds } = context;
+  if (!isRecord(edu)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(edu, EDUCATION_ALLOWED_KEYS, p, issues);
+  validateUniqueId(edu.id, seenIds, p, issues);
+  for (const field of ['degree', 'institution', 'location', 'periodLabel'] as const) {
+    if (!isNonEmptyString(edu[field])) issues.push(`${p}.${field} is required`);
+  }
+  validateOptionalNonEmptyString(edu.fieldOfStudy, `${p}.fieldOfStudy`, issues);
+  validateOptionalDateString(edu.startDate, `${p}.startDate`, issues);
+  validateOptionalDateString(edu.endDate, `${p}.endDate`, issues);
+  validateOptionalNonEmptyString(edu.details, `${p}.details`, issues);
+  validateNonNegativeInt(edu.sortOrder, `${p}.sortOrder`, issues);
+}
+
+export function validateEducationItem(input: unknown): EducationItem {
+  const issues: string[] = [];
+  validateEducationItemEntry(
+    input,
+    {
+      path: 'education',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as EducationItem;
+}
+
+function validateCertificationItemEntry(
+  cert: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenIds } = context;
+  if (!isRecord(cert)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(cert, CERTIFICATION_ALLOWED_KEYS, p, issues);
+  validateUniqueId(cert.id, seenIds, p, issues);
+  for (const field of ['title', 'issuer', 'displayDate', 'focus'] as const) {
+    if (!isNonEmptyString(cert[field])) issues.push(`${p}.${field} is required`);
+  }
+  validateOptionalDateString(cert.issueDate, `${p}.issueDate`, issues);
+  if (cert.credentialUrl !== undefined && !isSafeUrl(cert.credentialUrl)) {
+    issues.push(`${p}.credentialUrl must be a safe https: URL`);
+  }
+  if (cert.media !== undefined) {
+    validateMediaRef(cert.media, `${p}.media`, issues);
+  }
+  validateNonNegativeInt(cert.sortOrder, `${p}.sortOrder`, issues);
+}
+
+export function validateCertificationItem(input: unknown): CertificationItem {
+  const issues: string[] = [];
+  validateCertificationItemEntry(
+    input,
+    {
+      path: 'certification',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as CertificationItem;
+}
+
 function validateSectionConfig(value: unknown, issues: string[]): void {
   if (!isRecord(value)) {
     issues.push('sectionConfiguration must be an object');
@@ -1105,21 +1196,11 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   } else {
     const seenEduIds = new Set<string>();
     input.education.forEach((edu, idx) => {
-      const p = `education[${idx}]`;
-      if (!isRecord(edu)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(edu, EDUCATION_ALLOWED_KEYS, p, issues);
-      validateUniqueId(edu.id, seenEduIds, p, issues);
-      for (const field of ['degree', 'institution', 'location', 'periodLabel'] as const) {
-        if (!isNonEmptyString(edu[field])) issues.push(`${p}.${field} is required`);
-      }
-      validateOptionalNonEmptyString(edu.fieldOfStudy, `${p}.fieldOfStudy`, issues);
-      validateOptionalDateString(edu.startDate, `${p}.startDate`, issues);
-      validateOptionalDateString(edu.endDate, `${p}.endDate`, issues);
-      validateOptionalNonEmptyString(edu.details, `${p}.details`, issues);
-      validateNonNegativeInt(edu.sortOrder, `${p}.sortOrder`, issues);
+      validateEducationItemEntry(
+        edu,
+        { path: `education[${idx}]`, seenIds: seenEduIds },
+        issues,
+      );
     });
   }
 
@@ -1129,24 +1210,11 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   } else {
     const seenCertIds = new Set<string>();
     input.certifications.forEach((cert, idx) => {
-      const p = `certifications[${idx}]`;
-      if (!isRecord(cert)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(cert, CERTIFICATION_ALLOWED_KEYS, p, issues);
-      validateUniqueId(cert.id, seenCertIds, p, issues);
-      for (const field of ['title', 'issuer', 'displayDate', 'focus'] as const) {
-        if (!isNonEmptyString(cert[field])) issues.push(`${p}.${field} is required`);
-      }
-      validateOptionalDateString(cert.issueDate, `${p}.issueDate`, issues);
-      if (cert.credentialUrl !== undefined && !isSafeUrl(cert.credentialUrl)) {
-        issues.push(`${p}.credentialUrl must be a safe https: URL`);
-      }
-      if (cert.media !== undefined) {
-        validateMediaRef(cert.media, `${p}.media`, issues);
-      }
-      validateNonNegativeInt(cert.sortOrder, `${p}.sortOrder`, issues);
+      validateCertificationItemEntry(
+        cert,
+        { path: `certifications[${idx}]`, seenIds: seenCertIds },
+        issues,
+      );
     });
   }
 

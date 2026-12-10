@@ -74,7 +74,8 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Academic qualifications, institutions, periods, and ordering.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Education draft editing, ordering, and publishing controls).',
+    plannedSummary:
+      'Active in M8.3 (listing, draft editing, revision history, private preview, ordering, and trusted snapshot publishing).',
     relatedContentTypes: ['education'],
   },
   {
@@ -84,7 +85,8 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Verified credentials, issuers, dates, and optional certificate media.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Certifications editing, credential links, and visibility controls).',
+    plannedSummary:
+      'Active in M8.3 (listing, draft editing, revision history, read-only media metadata preservation, private preview, and trusted publishing).',
     relatedContentTypes: ['certification'],
   },
   {
@@ -139,7 +141,9 @@ export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODUL
     mod.key !== 'dashboard' &&
     mod.key !== 'projects' &&
     mod.key !== 'experience' &&
-    mod.key !== 'skills',
+    mod.key !== 'skills' &&
+    mod.key !== 'education' &&
+    mod.key !== 'certifications',
 );
 
 export function getCmsModuleByPath(pathname: string): CmsModuleDefinition | null {

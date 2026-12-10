@@ -4,6 +4,8 @@ import type { ProjectItem, PublishedPortfolioData } from '@shaijo-portfolio/cont
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CertificationsSection,
+  EducationSection,
   ExperienceSection,
   EzquelaDiagram,
   FeaturedProjectPlate,
@@ -243,5 +245,80 @@ describe('@shaijo-portfolio/portfolio-ui', () => {
       />,
     );
     expect(screen.getByText(/no published skill categories available/i)).toBeInTheDocument();
+  });
+
+  it('renders EducationSection and CertificationsSection cleanly with sorting, optional fields, and safe links', () => {
+    const sampleData = {
+      education: [
+        {
+          id: 'edu-1',
+          degree: 'B.E. Computer Science',
+          institution: 'Tech University',
+          fieldOfStudy: 'Systems Engineering',
+          location: 'Kochi, India',
+          periodLabel: '2020 – 2024',
+          details: 'Honors capstone on distributed storage.',
+          sortOrder: 0,
+        },
+      ],
+      certifications: [
+        {
+          id: 'cert-2',
+          title: 'Second Cert',
+          issuer: 'Issuer B',
+          displayDate: '01/2025',
+          focus: 'Cloud Security',
+          credentialUrl: 'https://example.com/cert-2',
+          sortOrder: 1,
+        },
+        {
+          id: 'cert-1',
+          title: 'First Cert',
+          issuer: 'Issuer A',
+          displayDate: '12/2024',
+          focus: 'Database Systems',
+          sortOrder: 0,
+        },
+      ],
+    } as unknown as PublishedPortfolioData;
+
+    const { rerender } = render(
+      <>
+        <EducationSection
+          data={sampleData}
+          config={{ key: 'education', enabled: true, order: 0, layoutVariant: 'split-card' }}
+        />
+        <CertificationsSection
+          data={sampleData}
+          config={{ key: 'certifications', enabled: true, order: 1, layoutVariant: 'two-column' }}
+        />
+      </>,
+    );
+
+    expect(screen.getByText(/field of study: systems engineering/i)).toBeInTheDocument();
+    expect(screen.getByText(/honors capstone/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent),
+    ).toEqual(['B.E. Computer Science', 'First Cert', 'Second Cert']);
+    expect(screen.getByRole('link', { name: /view credential/i })).toHaveAttribute(
+      'href',
+      'https://example.com/cert-2',
+    );
+
+    rerender(
+      <>
+        <EducationSection
+          data={{ education: [] } as unknown as PublishedPortfolioData}
+          config={{ key: 'education', enabled: true, order: 0, layoutVariant: 'stacked' }}
+        />
+        <CertificationsSection
+          data={{ certifications: [] } as unknown as PublishedPortfolioData}
+          config={{ key: 'certifications', enabled: true, order: 1, layoutVariant: 'list' }}
+        />
+      </>,
+    );
+
+    expect(screen.getByText(/no published education entries available/i)).toBeInTheDocument();
+    expect(screen.getByText(/no published certifications available/i)).toBeInTheDocument();
   });
 });

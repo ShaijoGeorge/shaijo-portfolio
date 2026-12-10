@@ -5,6 +5,8 @@ import {
   buildSnapshotManifest,
   computeSha256Hex,
   serializePublishedSnapshot,
+  validateCertificationItem,
+  validateEducationItem,
   validateExperienceItem,
   validateProjectItem,
   validateSkillCategoryItem,
@@ -212,8 +214,16 @@ const PUBLISHABLE_CONTENT_TYPES = new Set([
   'experience',
   'skill',
   'skill_category',
+  'education',
+  'certification',
 ] as const);
-type PublishableContentType = 'project' | 'experience' | 'skill' | 'skill_category';
+type PublishableContentType =
+  | 'project'
+  | 'experience'
+  | 'skill'
+  | 'skill_category'
+  | 'education'
+  | 'certification';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -839,6 +849,18 @@ export function createPublishPortfolioHandler(
             });
           } else if (targetContentType === 'experience') {
             validateExperienceItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'education') {
+            validateEducationItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'certification') {
+            validateCertificationItem({
               ...cleanPayload,
               id: String(itemRow.id),
               sortOrder: sortOrderValue,

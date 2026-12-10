@@ -1006,4 +1006,207 @@ describe('publish-portfolio Edge Function handler', () => {
       soleMemberUnpublishHarness.rpcCalls.some((c) => c.fn === 'unpublish_content_item'),
     ).toBe(false);
   });
+
+  it('publishes valid education and certification drafts, rejects invalid payloads with 422 before RPC, and supports unpublish/visibility', async () => {
+    const EDU_ID = '11111111-1111-4111-a111-111111110801';
+    const EDU_REV_ID = '22222222-2222-4222-a222-222222220801';
+    const CERT_ID = '11111111-1111-4111-a111-111111110901';
+    const CERT_REV_ID = '22222222-2222-4222-a222-222222220901';
+
+    // 1. Valid Education publish succeeds
+    const validEduHarness = createTestHarness({
+      itemRow: {
+        id: EDU_ID,
+        content_type: 'education',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: EDU_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: EDU_REV_ID,
+        schema_version: 1,
+        payload: {
+          degree: 'MSc Advanced Computer Science',
+          institution: 'University of Birmingham',
+          fieldOfStudy: 'Computer Science',
+          location: 'Birmingham, United Kingdom',
+          startDate: '2023-09',
+          endDate: '2024-09',
+          periodLabel: '2023 – 2024',
+        },
+      },
+    });
+    const eduRes = await validEduHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: EDU_ID,
+        expectedRevisionId: EDU_REV_ID,
+      }),
+    );
+    expect(eduRes.status).toBe(200);
+    expect(
+      validEduHarness.rpcCalls.some(
+        (c) => c.fn === 'publish_content_item' && c.args?.p_content_item_id === EDU_ID,
+      ),
+    ).toBe(true);
+
+    // 2. Invalid Education draft fails 422 before publish_content_item RPC
+    const invalidEduHarness = createTestHarness({
+      itemRow: {
+        id: EDU_ID,
+        content_type: 'education',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: EDU_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: EDU_REV_ID,
+        schema_version: 1,
+        payload: {
+          degree: '',
+          institution: 'University',
+          location: 'UK',
+          periodLabel: '2023',
+        },
+      },
+    });
+    const invalidEduRes = await invalidEduHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: EDU_ID,
+        expectedRevisionId: EDU_REV_ID,
+      }),
+    );
+    expect(invalidEduRes.status).toBe(422);
+    expect(
+      invalidEduHarness.rpcCalls.some((c) => c.fn === 'publish_content_item'),
+    ).toBe(false);
+
+    // 3. Valid Certification publish succeeds
+    const validCertHarness = createTestHarness({
+      itemRow: {
+        id: CERT_ID,
+        content_type: 'certification',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: CERT_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: CERT_REV_ID,
+        schema_version: 1,
+        payload: {
+          title: 'Microsoft Certified: Azure Fundamentals',
+          issuer: 'Microsoft',
+          issueDate: '2023-10',
+          displayDate: 'October 2023',
+          focus: 'Cloud core architecture and security governance.',
+          credentialUrl: 'https://learn.microsoft.com/en-us/credentials/az-900',
+        },
+      },
+    });
+    const certRes = await validCertHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: CERT_ID,
+        expectedRevisionId: CERT_REV_ID,
+      }),
+    );
+    expect(certRes.status).toBe(200);
+    expect(
+      validCertHarness.rpcCalls.some(
+        (c) => c.fn === 'publish_content_item' && c.args?.p_content_item_id === CERT_ID,
+      ),
+    ).toBe(true);
+
+    // 4. Invalid Certification draft (unsafe URL) fails 422 before RPC
+    const invalidCertHarness = createTestHarness({
+      itemRow: {
+        id: CERT_ID,
+        content_type: 'certification',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: CERT_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: CERT_REV_ID,
+        schema_version: 1,
+        payload: {
+          title: 'Bad Cert',
+          issuer: 'Issuer',
+          displayDate: '2024',
+          focus: 'Testing',
+          credentialUrl: 'javascript:alert(1)',
+        },
+      },
+    });
+    const invalidCertRes = await invalidCertHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: CERT_ID,
+        expectedRevisionId: CERT_REV_ID,
+      }),
+    );
+    expect(invalidCertRes.status).toBe(422);
+    expect(
+      invalidCertHarness.rpcCalls.some((c) => c.fn === 'publish_content_item'),
+    ).toBe(false);
+
+    // 5. Certification visibility toggle & unpublish succeed
+    const unpubCertHarness = createTestHarness({
+      itemRow: {
+        id: CERT_ID,
+        content_type: 'certification',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: CERT_REV_ID,
+        published_revision_id: CERT_REV_ID,
+        published_slug: null,
+        published_is_enabled: true,
+      },
+    });
+    const visRes = await unpubCertHarness.handler(
+      makeRequest({
+        action: 'set_visibility',
+        contentItemId: CERT_ID,
+        isEnabled: false,
+      }),
+    );
+    expect(visRes.status).toBe(200);
+    expect(
+      unpubCertHarness.rpcCalls.some((c) => c.fn === 'set_content_published_visibility'),
+    ).toBe(true);
+
+    const unpubRes = await unpubCertHarness.handler(
+      makeRequest({
+        action: 'unpublish',
+        contentItemId: CERT_ID,
+      }),
+    );
+    expect(unpubRes.status).toBe(200);
+    expect(
+      unpubCertHarness.rpcCalls.some((c) => c.fn === 'unpublish_content_item'),
+    ).toBe(true);
+  });
 });

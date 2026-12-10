@@ -1,4 +1,12 @@
 export {
+  CertificationsSection,
+  type CertificationsSectionProps,
+} from './components/CertificationsSection.tsx';
+export {
+  EducationSection,
+  type EducationSectionProps,
+} from './components/EducationSection.tsx';
+export {
   EzquelaDiagram,
 } from './components/diagrams/EzquelaDiagram.tsx';
 export {
