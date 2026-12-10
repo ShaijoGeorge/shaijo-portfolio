@@ -61,9 +61,10 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     label: 'Skills',
     path: '/skills',
     group: 'content',
-    shortDescription: 'Skill categories, individual skills, ordering, and project-skill links.',
+    shortDescription: 'Skill categories, individual skills, ordering, and category memberships.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Skills and categories management including category memberships).',
+    plannedSummary:
+      'Active in M8.2 (Skill Categories, individual Skills, versioned draft/published category memberships, revision history, private preview, and trusted publishing).',
     relatedContentTypes: ['skill_category', 'skill'],
   },
   {
@@ -134,7 +135,11 @@ export const CMS_MODULE_BY_KEY: Readonly<Record<CmsModuleKey, CmsModuleDefinitio
   >;
 
 export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODULES.filter(
-  (mod) => mod.key !== 'dashboard' && mod.key !== 'projects' && mod.key !== 'experience',
+  (mod) =>
+    mod.key !== 'dashboard' &&
+    mod.key !== 'projects' &&
+    mod.key !== 'experience' &&
+    mod.key !== 'skills',
 );
 
 export function getCmsModuleByPath(pathname: string): CmsModuleDefinition | null {

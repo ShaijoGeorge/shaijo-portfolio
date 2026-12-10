@@ -31,3 +31,7 @@ export {
   type InternalLinkRenderProps,
   type SafeActionLinkProps,
 } from './components/SafeActionLink.tsx';
+export {
+  SkillsSection,
+  type SkillsSectionProps,
+} from './components/SkillsSection.tsx';

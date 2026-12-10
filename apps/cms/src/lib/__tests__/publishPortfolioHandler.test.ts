@@ -152,6 +152,18 @@ interface HarnessOptions {
   isAdmin?: boolean;
   itemRow?: Record<string, unknown> | null;
   revRow?: Record<string, unknown> | null;
+  extraItemRows?: Array<Record<string, unknown>>;
+  extraRevRows?: Array<Record<string, unknown>>;
+  revisionSkillLinks?: Array<{
+    category_revision_id: string;
+    skill_item_id: string;
+    sort_order: number;
+  }>;
+  skillCategoryMemberships?: Array<{
+    skill_item_id: string;
+    category_item_id: string;
+    sort_order: number;
+  }>;
   publishedContentRows?: Array<Record<string, unknown>>;
   publishRpcError?: { message: string; code?: string } | null;
   lockRpcError?: { message: string; code?: string } | null;
@@ -188,12 +200,95 @@ function createTestHarness(opts: HarnessOptions = {}) {
     },
     from: (table: string) => {
       let eqVal: unknown = null;
+      let eqCol: string | null = null;
+      let inCol: string | null = null;
+      let inVals: readonly unknown[] | null = null;
+
+      const resolveRows = () => {
+        if (table === 'skill_category_revision_skills') {
+          let rows = [...(opts.revisionSkillLinks ?? [])];
+          if (eqCol === 'category_revision_id') {
+            rows = rows.filter((r) => r.category_revision_id === String(eqVal));
+          }
+          return rows as unknown as Array<Record<string, unknown>>;
+        }
+        if (table === 'skill_category_memberships') {
+          let rows = [...(opts.skillCategoryMemberships ?? [])];
+          if (eqCol === 'category_item_id') {
+            rows = rows.filter((r) => r.category_item_id === String(eqVal));
+          }
+          return rows as unknown as Array<Record<string, unknown>>;
+        }
+        if (table === 'content_items') {
+          const defaultRow =
+            opts.itemRow !== undefined
+              ? opts.itemRow
+              : {
+                  id: PROJECT_ID,
+                  content_type: 'project',
+                  archived_at: null,
+                  draft_slug: 'snapshot-engine',
+                  draft_sort_order: 0,
+                  draft_is_enabled: true,
+                  draft_revision_id: REVISION_ID,
+                  published_revision_id: REVISION_ID,
+                  published_slug: 'snapshot-engine',
+                  published_is_enabled: true,
+                };
+          const pool = [
+            ...(defaultRow ? [defaultRow] : []),
+            ...(opts.extraItemRows ?? []),
+          ];
+          if (inCol && inVals) {
+            return pool.filter((r) => inVals!.includes(r[inCol!]));
+          }
+          if (eqCol) {
+            return pool.filter((r) => r[eqCol!] === eqVal);
+          }
+          return pool;
+        }
+        if (table === 'content_revisions') {
+          const defaultRev =
+            opts.revRow !== undefined
+              ? opts.revRow
+              : {
+                  id: REVISION_ID,
+                  schema_version: 1,
+                  payload: makeValidProjectPayload(),
+                };
+          const pool = [
+            ...(defaultRev ? [defaultRev] : []),
+            ...(opts.extraRevRows ?? []),
+          ];
+          if (inCol && inVals) {
+            return pool.filter((r) => inVals!.includes(r[inCol!]));
+          }
+          if (eqCol) {
+            return pool.filter((r) => r[eqCol!] === eqVal);
+          }
+          return pool;
+        }
+        return [];
+      };
+
       const builder = {
         select: () => builder,
-        eq: (_col: string, val: unknown) => {
+        eq: (col: string, val: unknown) => {
+          eqCol = col;
           eqVal = val;
           return builder;
         },
+        in: (col: string, vals: readonly unknown[]) => {
+          inCol = col;
+          inVals = vals;
+          return builder;
+        },
+        order: () => builder,
+        then: <TResult1 = { data: Array<Record<string, unknown>>; error: null }>(
+          onfulfilled?:
+            | ((value: { data: Array<Record<string, unknown>>; error: null }) => TResult1 | PromiseLike<TResult1>)
+            | null,
+        ) => Promise.resolve({ data: resolveRows(), error: null }).then(onfulfilled),
         maybeSingle: async () => {
           if (table === 'portfolio_admins') {
             const isAdmin = opts.isAdmin ?? true;
@@ -202,36 +297,8 @@ function createTestHarness(opts: HarnessOptions = {}) {
               error: null,
             };
           }
-          if (table === 'content_items') {
-            const row =
-              opts.itemRow !== undefined
-                ? opts.itemRow
-                : {
-                    id: PROJECT_ID,
-                    content_type: 'project',
-                    archived_at: null,
-                    draft_slug: 'snapshot-engine',
-                    draft_sort_order: 0,
-                    draft_is_enabled: true,
-                    draft_revision_id: REVISION_ID,
-                    published_revision_id: REVISION_ID,
-                    published_slug: 'snapshot-engine',
-                    published_is_enabled: true,
-                  };
-            return { data: row, error: null };
-          }
-          if (table === 'content_revisions') {
-            const row =
-              opts.revRow !== undefined
-                ? opts.revRow
-                : {
-                    id: REVISION_ID,
-                    schema_version: 1,
-                    payload: makeValidProjectPayload(),
-                  };
-            return { data: row, error: null };
-          }
-          return { data: null, error: null };
+          const rows = resolveRows();
+          return { data: rows[0] ?? null, error: null };
         },
       };
       return builder;
@@ -268,9 +335,11 @@ function createTestHarness(opts: HarnessOptions = {}) {
         }
         return { data: publishedRows, error: null };
       }
+      if (fn === 'get_published_skill_category_memberships') {
+        return { data: opts.skillCategoryMemberships ?? [], error: null };
+      }
       if (
         fn === 'get_published_project_skills' ||
-        fn === 'get_published_skill_category_memberships' ||
         fn === 'get_published_content_media' ||
         fn === 'get_published_slug_redirects'
       ) {
@@ -710,5 +779,231 @@ describe('publish-portfolio Edge Function handler', () => {
       }),
     );
     expect(unpubExp.status).toBe(200);
+  });
+
+  it('publishes valid Skills and Skill Categories, rejects broken/empty/conflicting members, and protects sole visible category members', async () => {
+    const SKILL_1_ID = '66666666-6666-4666-a666-666666666601';
+    const SKILL_1_REV_ID = '66666666-6666-4666-a666-666666666701';
+    const SKILL_DRAFT_ID = '66666666-6666-4666-a666-666666666602';
+    const CAT_ID = '77777777-7777-4777-a777-777777777701';
+    const CAT_REV_ID = '77777777-7777-4777-a777-777777777801';
+    const OTHER_CAT_ID = '77777777-7777-4777-a777-777777777702';
+
+    // 1. Valid Skill publish passes cleanly
+    const skillPublishHarness = createTestHarness({
+      itemRow: {
+        id: SKILL_1_ID,
+        content_type: 'skill',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SKILL_1_REV_ID,
+        published_revision_id: SKILL_1_REV_ID,
+        published_slug: null,
+        published_is_enabled: true,
+      },
+      revRow: {
+        id: SKILL_1_REV_ID,
+        schema_version: 1,
+        payload: { name: 'TypeScript', proficiencyLabel: 'Primary' },
+      },
+    });
+    const skillRes = await skillPublishHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: SKILL_1_ID,
+        expectedRevisionId: SKILL_1_REV_ID,
+      }),
+    );
+    expect(skillRes.status).toBe(200);
+
+    // 2. Category publish succeeds when revision references published visible valid skill
+    const catHarness = createTestHarness({
+      itemRow: {
+        id: CAT_ID,
+        content_type: 'skill_category',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: CAT_REV_ID,
+        published_revision_id: CAT_REV_ID,
+        published_slug: null,
+        published_is_enabled: true,
+      },
+      revRow: {
+        id: CAT_REV_ID,
+        schema_version: 1,
+        payload: { name: 'Backend Stack', description: 'Production APIs and services.' },
+      },
+      extraItemRows: [
+        {
+          id: SKILL_1_ID,
+          content_type: 'skill',
+          archived_at: null,
+          published_revision_id: SKILL_1_REV_ID,
+          published_is_enabled: true,
+          draft_sort_order: 0,
+          published_sort_order: 0,
+        },
+        {
+          id: SKILL_DRAFT_ID,
+          content_type: 'skill',
+          archived_at: null,
+          published_revision_id: null,
+          published_is_enabled: false,
+          draft_sort_order: 1,
+          published_sort_order: 1,
+        },
+      ],
+      extraRevRows: [
+        {
+          id: SKILL_1_REV_ID,
+          schema_version: 1,
+          payload: { name: 'TypeScript', proficiencyLabel: 'Primary' },
+        },
+      ],
+      revisionSkillLinks: [
+        { category_revision_id: CAT_REV_ID, skill_item_id: SKILL_1_ID, sort_order: 0 },
+      ],
+    });
+    const catRes = await catHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: CAT_ID,
+        expectedRevisionId: CAT_REV_ID,
+      }),
+    );
+    expect(catRes.status).toBe(200);
+
+    // 3. Category referencing unpublished skill fails 422 before calling DB RPC
+    const unpublishedMemberHarness = createTestHarness({
+      itemRow: {
+        id: CAT_ID,
+        content_type: 'skill_category',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: CAT_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: CAT_REV_ID,
+        schema_version: 1,
+        payload: { name: 'Broken Cat', description: 'References unpublished skill.' },
+      },
+      extraItemRows: [
+        {
+          id: SKILL_DRAFT_ID,
+          content_type: 'skill',
+          archived_at: null,
+          published_revision_id: null,
+          published_is_enabled: false,
+          draft_sort_order: 0,
+          published_sort_order: 0,
+        },
+      ],
+      revisionSkillLinks: [
+        { category_revision_id: CAT_REV_ID, skill_item_id: SKILL_DRAFT_ID, sort_order: 0 },
+      ],
+    });
+    const brokenRes = await unpublishedMemberHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: CAT_ID,
+        expectedRevisionId: CAT_REV_ID,
+      }),
+    );
+    expect(brokenRes.status).toBe(422);
+    expect(unpublishedMemberHarness.rpcCalls).toHaveLength(0);
+
+    // 4. Category publish fails 422 if skill already published in another enabled category
+    const conflictCatHarness = createTestHarness({
+      itemRow: {
+        id: CAT_ID,
+        content_type: 'skill_category',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: CAT_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: CAT_REV_ID,
+        schema_version: 1,
+        payload: { name: 'Duplicate Member Cat', description: 'Already live in other cat.' },
+      },
+      extraItemRows: [
+        {
+          id: SKILL_1_ID,
+          content_type: 'skill',
+          archived_at: null,
+          published_revision_id: SKILL_1_REV_ID,
+          published_is_enabled: true,
+          draft_sort_order: 0,
+          published_sort_order: 0,
+        },
+      ],
+      extraRevRows: [
+        {
+          id: SKILL_1_REV_ID,
+          schema_version: 1,
+          payload: { name: 'TypeScript' },
+        },
+      ],
+      revisionSkillLinks: [
+        { category_revision_id: CAT_REV_ID, skill_item_id: SKILL_1_ID, sort_order: 0 },
+      ],
+      skillCategoryMemberships: [
+        { skill_item_id: SKILL_1_ID, category_item_id: OTHER_CAT_ID, sort_order: 0 },
+      ],
+    });
+    const dupCatRes = await conflictCatHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: CAT_ID,
+        expectedRevisionId: CAT_REV_ID,
+      }),
+    );
+    expect(dupCatRes.status).toBe(422);
+    expect(
+      conflictCatHarness.rpcCalls.some((c) => c.fn === 'publish_content_item'),
+    ).toBe(false);
+
+    // 5. Unpublishing a Skill that is sole remaining visible member of a published Category fails 422
+    const soleMemberUnpublishHarness = createTestHarness({
+      itemRow: {
+        id: SKILL_1_ID,
+        content_type: 'skill',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SKILL_1_REV_ID,
+        published_revision_id: SKILL_1_REV_ID,
+        published_slug: null,
+        published_is_enabled: true,
+      },
+      skillCategoryMemberships: [
+        { skill_item_id: SKILL_1_ID, category_item_id: CAT_ID, sort_order: 0 },
+      ],
+    });
+    const blockedUnpub = await soleMemberUnpublishHarness.handler(
+      makeRequest({
+        action: 'unpublish',
+        contentItemId: SKILL_1_ID,
+      }),
+    );
+    expect(blockedUnpub.status).toBe(422);
+    expect(
+      soleMemberUnpublishHarness.rpcCalls.some((c) => c.fn === 'unpublish_content_item'),
+    ).toBe(false);
   });
 });

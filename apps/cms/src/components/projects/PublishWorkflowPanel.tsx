@@ -32,7 +32,7 @@ interface PendingConfirmationState {
 }
 
 export interface PublishWorkflowPanelProps {
-  readonly mode: 'project' | 'experience' | 'workspace';
+  readonly mode: 'project' | 'experience' | 'skill' | 'skill_category' | 'workspace';
   readonly client: CmsSupabaseClient;
   readonly itemTitle?: string;
   readonly projectItem?: CmsProjectItemRow;
@@ -106,6 +106,16 @@ function stageBadgeClass(ok: boolean, status?: string): string {
   return 'border-red-300 bg-red-50 text-red-900';
 }
 
+const ENTITY_MODE_LABELS: Record<
+  'project' | 'experience' | 'skill' | 'skill_category',
+  string
+> = {
+  project: 'Project',
+  experience: 'Experience',
+  skill: 'Skill',
+  skill_category: 'Skill Category',
+};
+
 function deployStateLabel(status: PortfolioPublishStateRecord['last_deploy_status']): string {
   switch (status) {
     case 'requested':
@@ -178,8 +188,8 @@ export function PublishWorkflowPanel({
     void loadPublishState();
   }, [loadPublishState]);
 
-  const isEntityMode = mode === 'project' || mode === 'experience';
-  const entityLabel = mode === 'experience' ? 'Experience' : 'Project';
+  const isEntityMode = mode !== 'workspace';
+  const entityLabel = mode === 'workspace' ? 'Project' : ENTITY_MODE_LABELS[mode];
   const effectiveDraftRevisionId =
     currentDraftRevisionId ?? projectItem?.draft_revision_id ?? null;
   const isArchived = projectItem?.archived_at != null;

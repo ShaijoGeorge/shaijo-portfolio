@@ -11,6 +11,7 @@ import {
   ProjectCaseStudyContent,
   ProjectCatalogueCard,
   ProjectMedia,
+  SkillsSection,
 } from '../src/index';
 
 const SAMPLE_PROJECT: ProjectItem = {
@@ -196,5 +197,51 @@ describe('@shaijo-portfolio/portfolio-ui', () => {
       />,
     );
     expect(screen.getByText('First summary')).toBeInTheDocument();
+  });
+
+  it('renders SkillsSection cleanly in three-column and compact variants sorted by category and skill sortOrder', () => {
+    const sampleData = {
+      skillCategories: [
+        {
+          id: 'cat-2',
+          name: 'Systems',
+          description: 'Runtime and data infrastructure.',
+          sortOrder: 1,
+          skills: [
+            { id: 'sk-2', name: 'Redis', sortOrder: 1 },
+            { id: 'sk-1', name: 'PostgreSQL', proficiencyLabel: 'Primary', sortOrder: 0 },
+          ],
+        },
+        {
+          id: 'cat-1',
+          name: 'Languages',
+          description: 'Core implementation languages.',
+          sortOrder: 0,
+          skills: [{ id: 'sk-0', name: 'TypeScript', sortOrder: 0 }],
+        },
+      ],
+    } as unknown as PublishedPortfolioData;
+
+    const { rerender } = render(
+      <SkillsSection
+        data={sampleData}
+        config={{ key: 'skills', enabled: true, order: 0, layoutVariant: 'three-column' }}
+      />,
+    );
+
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Languages',
+      'Systems',
+    ]);
+    expect(screen.getByText('PostgreSQL')).toBeInTheDocument();
+    expect(screen.getByText(/· Primary/)).toBeInTheDocument();
+
+    rerender(
+      <SkillsSection
+        data={{ skillCategories: [] } as unknown as PublishedPortfolioData}
+        config={{ key: 'skills', enabled: true, order: 0, layoutVariant: 'compact' }}
+      />,
+    );
+    expect(screen.getByText(/no published skill categories available/i)).toBeInTheDocument();
   });
 });

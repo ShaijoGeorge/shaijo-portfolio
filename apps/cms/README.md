@@ -2,7 +2,7 @@
 
 Private administrative web application for managing portfolio content drafts, media staging, appearance configuration, and publication workflows.
 
-> **Current Status (M8.1 Complete; M8.2–M10 Remaining):** Owner-only CMS workspace featuring active Project and Experience management modules (listing, filtering, immutable draft editing via `save_content_draft_checked()`, revision history, private preview using `@shaijo-portfolio/portfolio-ui`, and trusted `publish-portfolio` snapshot workflows). Remaining M8 modules (Skills, Education, Certifications, Navigation/Settings, and Archival workflows), M9 media/theme customization, and M10 hardening are still planned.
+> **Current Status (M8.2 Complete; M8.3–M10 Remaining):** Owner-only CMS workspace featuring active Project, Experience, and Skills/Skill Categories management modules (listing, filtering, immutable draft editing via `save_content_draft_checked()` and `save_skill_category_draft_checked()`, versioned draft vs published category memberships, revision history, private preview using `@shaijo-portfolio/portfolio-ui`, and trusted `publish-portfolio` snapshot workflows). Remaining M8 modules (Education, Certifications, Profile/Navigation/Settings, and Archival workflows in `M8.3–M8.5`), M9 media/theme customization, and M10 hardening remain planned.
 
 ## Local Development & Review Services
 
@@ -12,7 +12,7 @@ Run all commands from the monorepo root (`shaijo-portfolio`):
 corepack pnpm install --frozen-lockfile
 corepack pnpm db:start         # Starts local Supabase stack (API :54321, DB :54322, Studio :54323, Mailpit :54324)
 corepack pnpm db:status        # Prints local API URL, anon key, DB URL, Studio URL, and Mailpit URL
-corepack pnpm db:reset         # Applies 0001..0010 migrations and seeds supabase/seed.sql
+corepack pnpm db:reset         # Applies 0001..0011 migrations and seeds supabase/seed.sql
 corepack pnpm exec supabase functions serve --no-verify-jwt # Serves local Edge Functions (:54321/functions/v1)
 corepack pnpm dev:portfolio    # Starts public portfolio dev server (http://localhost:5173)
 corepack pnpm dev:cms          # Starts CMS dev server on port 5174 (http://localhost:5174)
@@ -35,8 +35,14 @@ All dashboard routes (`/`, `/projects`, `/experience`, `/skills`, `/education`, 
   - **Media Library Overview:** Totals and byte size across `public`, `staged`, `archived`, and `pending_deletion` without exposing private Storage object paths.
   - **Recent Activity (max 10):** Safe human-readable summary of recent `content_audit_events` and `content_revisions` without exposing raw JSON payloads (`event_details`, `payload`) or actor UUIDs.
   - **Session & Read Status:** Confirms active owner identity and latest query load time (without claiming external backend health checks beyond query state).
-- **Implemented Modules (`/projects`, `/experience`):** Full draft CRUD, immutable `content_revisions` inspection, private owner-only preview (`/projects/:projectId/preview`, `/experience/:experienceId/preview`), ordering (`draft_sort_order`), and confirmation-gated trusted publishing (`publish`, `unpublish`, `set_visibility`, `reconcile`). Supported Experience fields follow canonical `ExperienceItem` rules (`roleTitle`, `company`, `employmentType`, `location`, `startDate`, `endDate`, `isCurrent`, `periodLabel`, `summary`, repeatable `highlights` and `stack`, and display ordering).
-- **Module Placeholders (`/skills`..`/settings`):** Clear read-only roadmap views documenting remaining planned milestones (`M8.2–M8.5`, `M9`) without fake edit/upload/publish controls.
+- **Implemented Modules (`/projects`, `/experience`, `/skills`):**
+  - Full draft CRUD, immutable `content_revisions` inspection, private owner-only preview (`/projects/:projectId/preview`, `/experience/:experienceId/preview`, `/skills/:skillId/preview`, `/skills/categories/:categoryId/preview`), ordering (`draft_sort_order`), and confirmation-gated trusted publishing (`publish`, `unpublish`, `set_visibility`, `reconcile`).
+  - **Experience (`/experience`, `/experience/new`, `/experience/:experienceId/edit`, `/experience/:experienceId/preview`):** Canonical `ExperienceItem` rules (`roleTitle`, `company`, `employmentType`, `location`, `startDate`, `endDate`, `isCurrent`, `periodLabel`, `summary`, repeatable `highlights` and `stack`, and display ordering).
+  - **Skills & Skill Categories (`/skills`, `/skills/new`, `/skills/:skillId/edit`, `/skills/:skillId/preview`, `/skills/categories/new`, `/skills/categories/:categoryId/edit`, `/skills/categories/:categoryId/preview`):**
+    - Individual `SkillItem` records store `{ name, proficiencyLabel? }` plus `sortOrder` via `save_content_draft_checked()`.
+    - `SkillCategoryItem` records store `{ name, description }` plus ordered member `skill_item_id[]` links in immutable `public.skill_category_revision_skills` via `save_skill_category_draft_checked()`, keeping `public.skill_category_memberships` untouched until `publish-portfolio` invokes `publish_content_item()`. Historical category revisions display only the exact memberships captured for each revision.
+    - Private draft previews render `SkillsSection` (`three-column` / `compact` layout toggle) via `@shaijo-portfolio/portfolio-ui`. Trusted publishing validates member skills (non-empty, published, enabled, non-archived) and guards against unpublishing/hiding a skill that is the sole remaining visible member of a published category.
+- **Module Placeholders (`/education`..`/settings`):** Clear read-only roadmap views documenting remaining planned milestones (`M8.3–M8.5`, `M9`) without fake edit/upload/publish controls.
 
 ## Authentication, Session Handling & Owner Authorization
 

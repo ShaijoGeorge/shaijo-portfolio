@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { mockPortfolioData } from '../../../apps/portfolio/src/data/mockPortfolio';
-import type { ArticleItem, ExperienceItem, ProjectItem, PublishedPortfolioData } from '../src/types';
+import type {
+  ArticleItem,
+  ExperienceItem,
+  ProjectItem,
+  PublishedPortfolioData,
+  SkillCategoryItem,
+  SkillItem,
+} from '../src/types';
 import {
   getOrderedEnabledSections,
   isSafeUrl,
@@ -8,6 +15,8 @@ import {
   validateExperienceItem,
   validatePortfolioData,
   validateProjectItem,
+  validateSkillCategoryItem,
+  validateSkillItem,
 } from '../src/validate';
 
 function cloneMockData(): PublishedPortfolioData {
@@ -443,5 +452,43 @@ describe('validateExperienceItem', () => {
       secretSalary: '100',
     };
     expect(() => validateExperienceItem(extraKeyExp)).toThrowError(PortfolioValidationError);
+  });
+});
+
+describe('validateSkillItem & validateSkillCategoryItem', () => {
+  it('validates individual SkillItem and SkillCategoryItem records strictly', () => {
+    const validSkill: SkillItem = structuredClone(mockPortfolioData.skillCategories[0].skills[0]);
+    expect(validateSkillItem(validSkill)).toEqual(validSkill);
+
+    expect(() =>
+      validateSkillItem({
+        ...validSkill,
+        proficiencyLabel: '   ',
+      }),
+    ).toThrowError(/proficiencyLabel/);
+
+    expect(() =>
+      validateSkillItem({
+        ...validSkill,
+        extraField: 'nope',
+      }),
+    ).toThrowError(/extraField/);
+
+    const validCategory: SkillCategoryItem = structuredClone(mockPortfolioData.skillCategories[0]);
+    expect(validateSkillCategoryItem(validCategory)).toEqual(validCategory);
+
+    expect(() =>
+      validateSkillCategoryItem({
+        ...validCategory,
+        skills: [],
+      }),
+    ).toThrowError(/skills must be non-empty/);
+
+    expect(() =>
+      validateSkillCategoryItem({
+        ...validCategory,
+        draftSkillIds: ['x'],
+      }),
+    ).toThrowError(/draftSkillIds/);
   });
 });

@@ -16,6 +16,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 | [0008_create_portfolio_snapshots_bucket.sql](../supabase/migrations/0008_create_portfolio_snapshots_bucket.sql) | Published snapshots bucket & skill membership RPC | `portfolio-snapshots` bucket (`public = true`, 2 MiB, `application/json` only, owner-only listing, `service_role`-only writes/deletes), `get_published_skill_category_memberships()` |
 | [0009_add_save_project_draft_concurrency.sql](../supabase/migrations/0009_add_save_project_draft_concurrency.sql) | Optimistic-concurrency draft saving | `save_content_draft_checked()` owner-only wrapper verifying `p_expected_draft_revision_id` under `FOR UPDATE` before delegating to `save_content_draft` |
 | [0010_add_publish_snapshot_coordination.sql](../supabase/migrations/0010_add_publish_snapshot_coordination.sql) | Trusted publish lock & snapshot state | `public.portfolio_publish_state` singleton coordination table (owner `SELECT` RLS, zero direct writes), `acquire_snapshot_publish_lock()`, and `complete_snapshot_publish_lock()` (`service_role` only) |
+| [0011_add_skill_category_revision_memberships.sql](../supabase/migrations/0011_add_skill_category_revision_memberships.sql) | Versioned skill category memberships | `public.skill_category_revision_skills` (immutable per-revision ordered skill links with owner `SELECT` RLS and direct writes revoked), `save_skill_category_draft_checked()` atomic owner draft RPC, and atomic `skill_category_memberships` sync inside `publish_content_item()` |
 
 ## 2. Schema & Integrity Guarantees
 
@@ -60,6 +61,7 @@ All 15 functions pin `SET search_path = ''`, schema-qualify all objects, and rev
 | `public.get_published_slug_redirects()` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns active published redirects pointing to enabled items' current `published_slug` |
 | `public.save_content_draft(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Creates/updates item draft metadata and appends a new immutable revision (+ optional skill/media links); never alters `published_*` |
 | `public.save_content_draft_checked(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Enforces optimistic concurrency (`p_expected_draft_revision_id`) under `FOR UPDATE` (`40001` on stale conflict) before delegating to `save_content_draft(...)` |
+| `public.save_skill_category_draft_checked(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Atomically creates a `skill_category` revision + immutable `skill_category_revision_skills` ordered member rows without mutating published `skill_category_memberships` |
 | `public.unpublish_content_item(p_content_item_id uuid)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Clears `published_revision_id`, `published_slug`, `published_is_enabled`, and `published_at`; preserves drafts/history and logs `content_unpublished` |
 | `public.register_staged_media(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Registers newly uploaded `portfolio-staging` object metadata strictly in `staged` status |
 | `public.update_staged_media_metadata(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Updates `default_alt_text`, `caption`, and optional `original_filename` for `staged` assets only |
@@ -89,7 +91,7 @@ Local development seed data lives in [supabase/seed.sql](../supabase/seed.sql) (
 
 ```powershell
 corepack pnpm db:start
-corepack pnpm db:reset                   # Applies 0001..0008 migrations and seeds supabase/seed.sql
+corepack pnpm db:reset                   # Applies 0001..0011 migrations and seeds supabase/seed.sql
 corepack pnpm exec supabase test db      # Runs pgTAP suites in supabase/tests/
 corepack pnpm db:stop
 ```
@@ -101,3 +103,4 @@ Current pgTAP test suites under [supabase/tests/](../supabase/tests):
 4. `04_m7_2_snapshots_seed.sql` — `portfolio-snapshots` bucket configuration/RLS boundaries, `get_published_skill_category_memberships()`, and complete seed visibility checks.
 5. `05_m7_4_draft_concurrency.sql` — `save_content_draft_checked()` owner/non-owner/anon privilege checks, stale-draft conflict (`40001`), relationship preservation, and public-read isolation.
 6. `06_m7_5_publishing_snapshots.sql` — `portfolio_publish_state` RLS/direct-write protection, `acquire_snapshot_publish_lock()` / `complete_snapshot_publish_lock()` privileges, lock conflict (`40001`), monotonic generation, and token check.
+7. `07_m8_2_skills_memberships.sql` — `skill_category_revision_skills` RLS/immutability/direct-write protection, `save_skill_category_draft_checked()` owner grants/concurrency/duplicate-guard, atomic `publish_content_item()` membership sync, and draft membership isolation from `get_published_skill_category_memberships()`.

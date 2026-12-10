@@ -17,6 +17,8 @@ import {
   type SectionConfigEntry,
   type SectionConfiguration,
   type SectionKey,
+  type SkillCategoryItem,
+  type SkillItem,
 } from './types.ts';
 
 export class PortfolioValidationError extends Error {
@@ -645,6 +647,98 @@ export function validateExperienceItem(input: unknown): ExperienceItem {
   return input as ExperienceItem;
 }
 
+function validateSkillItemEntry(
+  sk: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: sp, seenIds } = context;
+  if (!isRecord(sk)) {
+    issues.push(`${sp} must be an object`);
+    return;
+  }
+  assertAllowedKeys(sk, SKILL_ALLOWED_KEYS, sp, issues);
+  validateUniqueId(sk.id, seenIds, sp, issues);
+  if (!isNonEmptyString(sk.name)) issues.push(`${sp}.name is required`);
+  validateOptionalNonEmptyString(sk.proficiencyLabel, `${sp}.proficiencyLabel`, issues);
+  validateNonNegativeInt(sk.sortOrder, `${sp}.sortOrder`, issues);
+}
+
+export function validateSkillItem(input: unknown): SkillItem {
+  const issues: string[] = [];
+  validateSkillItemEntry(
+    input,
+    {
+      path: 'skill',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as SkillItem;
+}
+
+function validateSkillCategoryItemEntry(
+  cat: unknown,
+  context: {
+    path: string;
+    seenCategoryIds: Set<string>;
+    seenSkillIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenCategoryIds, seenSkillIds } = context;
+  if (!isRecord(cat)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(cat, SKILL_CATEGORY_ALLOWED_KEYS, p, issues);
+  validateUniqueId(cat.id, seenCategoryIds, p, issues);
+  if (!isNonEmptyString(cat.name)) issues.push(`${p}.name is required`);
+  if (!isNonEmptyString(cat.description)) issues.push(`${p}.description is required`);
+  validateNonNegativeInt(cat.sortOrder, `${p}.sortOrder`, issues);
+  if (!Array.isArray(cat.skills) || cat.skills.length === 0) {
+    issues.push(`${p}.skills must be non-empty`);
+  } else {
+    cat.skills.forEach((sk, sIdx) => {
+      validateSkillItemEntry(
+        sk,
+        {
+          path: `${p}.skills[${sIdx}]`,
+          seenIds: seenSkillIds,
+        },
+        issues,
+      );
+    });
+  }
+}
+
+export function validateSkillCategoryItem(input: unknown): SkillCategoryItem {
+  const issues: string[] = [];
+  validateSkillCategoryItemEntry(
+    input,
+    {
+      path: 'skillCategory',
+      seenCategoryIds: new Set<string>(),
+      seenSkillIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as SkillCategoryItem;
+}
+
 function validateSectionConfig(value: unknown, issues: string[]): void {
   if (!isRecord(value)) {
     issues.push('sectionConfiguration must be an object');
@@ -993,32 +1087,15 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
     const seenCategoryIds = new Set<string>();
     const seenSkillIds = new Set<string>();
     input.skillCategories.forEach((cat, idx) => {
-      const p = `skillCategories[${idx}]`;
-      if (!isRecord(cat)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(cat, SKILL_CATEGORY_ALLOWED_KEYS, p, issues);
-      validateUniqueId(cat.id, seenCategoryIds, p, issues);
-      if (!isNonEmptyString(cat.name)) issues.push(`${p}.name is required`);
-      if (!isNonEmptyString(cat.description)) issues.push(`${p}.description is required`);
-      validateNonNegativeInt(cat.sortOrder, `${p}.sortOrder`, issues);
-      if (!Array.isArray(cat.skills) || cat.skills.length === 0) {
-        issues.push(`${p}.skills must be non-empty`);
-      } else {
-        cat.skills.forEach((sk, sIdx) => {
-          const sp = `${p}.skills[${sIdx}]`;
-          if (!isRecord(sk)) {
-            issues.push(`${sp} must be an object`);
-            return;
-          }
-          assertAllowedKeys(sk, SKILL_ALLOWED_KEYS, sp, issues);
-          validateUniqueId(sk.id, seenSkillIds, sp, issues);
-          if (!isNonEmptyString(sk.name)) issues.push(`${sp}.name is required`);
-          validateOptionalNonEmptyString(sk.proficiencyLabel, `${sp}.proficiencyLabel`, issues);
-          validateNonNegativeInt(sk.sortOrder, `${sp}.sortOrder`, issues);
-        });
-      }
+      validateSkillCategoryItemEntry(
+        cat,
+        {
+          path: `skillCategories[${idx}]`,
+          seenCategoryIds,
+          seenSkillIds,
+        },
+        issues,
+      );
     });
   }
 

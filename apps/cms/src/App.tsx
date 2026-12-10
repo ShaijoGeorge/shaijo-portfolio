@@ -16,6 +16,11 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ProjectEditorPage } from './pages/ProjectEditorPage';
 import { ProjectPreviewPage } from './pages/ProjectPreviewPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { SkillCategoryEditorPage } from './pages/SkillCategoryEditorPage';
+import { SkillCategoryPreviewPage } from './pages/SkillCategoryPreviewPage';
+import { SkillEditorPage } from './pages/SkillEditorPage';
+import { SkillPreviewPage } from './pages/SkillPreviewPage';
+import { SkillsPage } from './pages/SkillsPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 
 export interface AppProps {
@@ -62,13 +67,25 @@ export function CmsRoutes() {
         <Route path="/experience/new" element={<ExperienceEditorPage />} />
         <Route path="/experience/:experienceId/edit" element={<ExperienceEditorPage />} />
         <Route path="/experience/:experienceId/preview" element={<ExperiencePreviewPage />} />
+        <Route path="/skills" element={<SkillsPage />} />
+        <Route path="/skills/new" element={<SkillEditorPage />} />
+        <Route path="/skills/:skillId/edit" element={<SkillEditorPage />} />
+        <Route path="/skills/:skillId/preview" element={<SkillPreviewPage />} />
+        <Route path="/skills/categories/new" element={<SkillCategoryEditorPage />} />
+        <Route path="/skills/categories/:categoryId/edit" element={<SkillCategoryEditorPage />} />
+        <Route path="/skills/categories/:categoryId/preview" element={<SkillCategoryPreviewPage />} />
         {CMS_PLACEHOLDER_MODULES.map((mod) => (
           <Route
             key={mod.key}
             path={mod.path}
             element={
               <ModulePlaceholderPage
-                moduleKey={mod.key as Exclude<typeof mod.key, 'dashboard' | 'projects' | 'experience'>}
+                moduleKey={
+                  mod.key as Exclude<
+                    typeof mod.key,
+                    'dashboard' | 'projects' | 'experience' | 'skills'
+                  >
+                }
               />
             }
           />
