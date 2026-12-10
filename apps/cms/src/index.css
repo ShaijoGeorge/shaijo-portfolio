@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../packages/portfolio-ui/src";
 
 :root {
   --bg-paper: #f4f6f9;

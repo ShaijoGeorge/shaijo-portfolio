@@ -467,4 +467,87 @@ describe('ProjectDetailPage, routing, SEO, cross-route anchors, and Vercel confi
       document.head.querySelector('meta[property="og:type"]')?.getAttribute('content'),
     ).toBe('website');
   });
+
+  it('redirects retired project slugs via validated slugRedirects, preserves URL replacement, and rejects loops/unpublished targets', async () => {
+    const baseData = await portfolioSource.getPublishedPortfolio();
+    const redirectData: PublishedPortfolioData = {
+      ...structuredClone(baseData),
+      siteSettings: {
+        ...baseData.siteSettings,
+        canonicalBaseUrl: 'https://portfolio.example.com',
+      },
+      slugRedirects: [
+        { oldSlug: 'legacy-simplifythem', newSlug: 'simplifythem' },
+        { oldSlug: 'retired-unpublished', newSlug: 'secret-draft-slug' },
+        { oldSlug: 'loop-a', newSlug: 'loop-b' },
+        { oldSlug: 'loop-b', newSlug: 'loop-a' },
+      ],
+    };
+
+    const customSource: PortfolioDataSource = {
+      getPublishedPortfolio: () => Promise.resolve(redirectData),
+      getPublishedProjectBySlug: (slug) =>
+        Promise.resolve(redirectData.projects.find((p) => p.slug === slug) ?? null),
+    };
+
+    // 1) Valid published redirect navigates to canonical project slug and updates canonical SEO
+    const firstRender = render(
+      <MemoryRouter initialEntries={['/projects/legacy-simplifythem']}>
+        <Routes>
+          <Route path="/" element={<HomePage source={customSource} />} />
+          <Route
+            path="/projects/:slug"
+            element={<ProjectDetailPage source={customSource} />}
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'SimplifyThem' }),
+    ).toBeInTheDocument();
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '').toContain(
+      '/projects/simplifythem',
+    );
+    firstRender.unmount();
+
+    // 2) Redirect targeting an unpublished draft resolves cleanly to NotFoundPage
+    const draftRender = render(
+      <MemoryRouter initialEntries={['/projects/retired-unpublished']}>
+        <Routes>
+          <Route path="/" element={<HomePage source={customSource} />} />
+          <Route
+            path="/projects/:slug"
+            element={<ProjectDetailPage source={customSource} />}
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Page Not Found/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/secret-draft-slug/i)).not.toBeInTheDocument();
+    draftRender.unmount();
+
+    // 3) Malformed cyclic loop resolves cleanly to NotFoundPage without hanging
+    render(
+      <MemoryRouter initialEntries={['/projects/loop-a']}>
+        <Routes>
+          <Route path="/" element={<HomePage source={customSource} />} />
+          <Route
+            path="/projects/:slug"
+            element={<ProjectDetailPage source={customSource} />}
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Page Not Found/i }),
+    ).toBeInTheDocument();
+  });
 });

@@ -53,7 +53,7 @@ interface SupabaseLikeError {
   readonly status?: unknown;
 }
 
-interface PaginatedResponse<Row> {
+export interface PaginatedResponse<Row> {
   readonly data: Row[] | null;
   readonly error: SupabaseLikeError | null;
   readonly count: number | null;
@@ -116,7 +116,7 @@ export function classifyDashboardQueryError(err: unknown): CmsDashboardQueryErro
   };
 }
 
-async function fetchAllPaginatedRows<Row>(
+export async function fetchAllPaginatedRows<Row>(
   fetchPage: (from: number, to: number) => Promise<PaginatedResponse<Row>>,
   label: string,
 ): Promise<{ readonly ok: true; readonly rows: Row[] } | { readonly ok: false; readonly error: CmsDashboardQueryError }> {

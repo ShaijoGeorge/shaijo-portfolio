@@ -10,6 +10,9 @@ import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { ProjectEditorPage } from './pages/ProjectEditorPage';
+import { ProjectPreviewPage } from './pages/ProjectPreviewPage';
+import { ProjectsPage } from './pages/ProjectsPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 
 export interface AppProps {
@@ -48,13 +51,17 @@ export function CmsRoutes() {
 
       <Route element={<RequireOwnerRoute />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/new" element={<ProjectEditorPage />} />
+        <Route path="/projects/:projectId/edit" element={<ProjectEditorPage />} />
+        <Route path="/projects/:projectId/preview" element={<ProjectPreviewPage />} />
         {CMS_PLACEHOLDER_MODULES.map((mod) => (
           <Route
             key={mod.key}
             path={mod.path}
             element={
               <ModulePlaceholderPage
-                moduleKey={mod.key as Exclude<typeof mod.key, 'dashboard'>}
+                moduleKey={mod.key as Exclude<typeof mod.key, 'dashboard' | 'projects'>}
               />
             }
           />

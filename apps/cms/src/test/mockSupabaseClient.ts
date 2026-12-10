@@ -37,10 +37,17 @@ export interface MockQueryResult {
   error: { message: string; code?: string } | null;
 }
 
+export interface MockTableQueryFilter {
+  op: 'eq' | 'in';
+  column: string;
+  value: string | readonly string[];
+}
+
 export interface MockTableQueryRequest {
   table: string;
   columns: string;
   selectOptions?: unknown;
+  filters?: MockTableQueryFilter[];
   orders: Array<{ column: string; options?: unknown }>;
   range?: { from: number; to: number };
   limit?: number;
@@ -50,6 +57,16 @@ export interface MockTableQueryResult {
   data: unknown[] | null;
   error: { message: string; code?: string; status?: number } | null;
   count?: number | null;
+}
+
+export interface MockRpcResult {
+  data: unknown;
+  error: { message: string; code?: string; status?: number; details?: string } | null;
+}
+
+export interface MockFunctionInvokeResult {
+  data: unknown;
+  error: { message: string; context?: unknown } | null;
 }
 
 export interface MockSupabaseHarness {
@@ -67,6 +84,8 @@ export interface MockSupabaseHarness {
     select: ReturnType<typeof vi.fn>;
     eq: ReturnType<typeof vi.fn>;
     limit: ReturnType<typeof vi.fn>;
+    rpc: ReturnType<typeof vi.fn>;
+    functionsInvoke: ReturnType<typeof vi.fn>;
   };
 }
 
@@ -77,6 +96,14 @@ export function createMockSupabaseHarness(options?: {
   onTableQuery?: (
     request: MockTableQueryRequest,
   ) => Promise<MockTableQueryResult> | MockTableQueryResult;
+  onRpc?: (
+    fnName: string,
+    args: Record<string, unknown>,
+  ) => Promise<MockRpcResult> | MockRpcResult;
+  onFunctionInvoke?: (
+    fnName: string,
+    invokeOptions?: { body?: unknown },
+  ) => Promise<MockFunctionInvokeResult> | MockFunctionInvokeResult;
 }): MockSupabaseHarness {
   let currentSession: Session | null = options?.initialSession ?? null;
   const listeners = new Set<(event: AuthChangeEvent, session: Session | null) => void>();
@@ -92,6 +119,7 @@ export function createMockSupabaseHarness(options?: {
       table,
       columns,
       selectOptions,
+      filters: [],
       orders: [],
     };
     let eqUserId = '';
@@ -115,6 +143,11 @@ export function createMockSupabaseHarness(options?: {
       eq: (column: string, value: string) => {
         eq(column, value);
         eqUserId = value;
+        request.filters?.push({ op: 'eq', column, value });
+        return builder;
+      },
+      in: (column: string, values: readonly string[]) => {
+        request.filters?.push({ op: 'in', column, value: [...values] });
         return builder;
       },
       order: (column: string, orderOptions?: unknown) => {
@@ -129,6 +162,14 @@ export function createMockSupabaseHarness(options?: {
         limit(count);
         request.limit = count;
         return execute();
+      },
+      maybeSingle: async () => {
+        request.limit = 1;
+        const result = await execute();
+        return {
+          data: result.data && result.data.length > 0 ? result.data[0] : null,
+          error: result.error,
+        };
       },
     };
 
@@ -202,6 +243,22 @@ export function createMockSupabaseHarness(options?: {
     error: null,
   }));
 
+  const rpc = vi.fn(async (fnName: string, args: Record<string, unknown> = {}) => {
+    if (options?.onRpc) {
+      return await options.onRpc(fnName, args);
+    }
+    return { data: null, error: null };
+  });
+
+  const functionsInvoke = vi.fn(
+    async (fnName: string, invokeOptions?: { body?: unknown }) => {
+      if (options?.onFunctionInvoke) {
+        return await options.onFunctionInvoke(fnName, invokeOptions);
+      }
+      return { data: null, error: null };
+    },
+  );
+
   const client = {
     auth: {
       getSession,
@@ -212,6 +269,10 @@ export function createMockSupabaseHarness(options?: {
       updateUser,
     },
     from,
+    rpc,
+    functions: {
+      invoke: functionsInvoke,
+    },
   } as unknown as CmsSupabaseClient;
 
   return {
@@ -229,6 +290,8 @@ export function createMockSupabaseHarness(options?: {
       select,
       eq,
       limit,
+      rpc,
+      functionsInvoke,
     },
   };
 }

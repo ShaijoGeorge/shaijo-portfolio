@@ -2,7 +2,7 @@
 import '../../test/setupDom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { portfolioSource, type PortfolioDataSource } from '../../lib/portfolioSource';
 import type { PublishedPortfolioData } from '../../types/portfolio';
 import { HomePage } from '../HomePage';
@@ -107,5 +107,36 @@ describe('HomePage and NotFoundPage', () => {
         screen.getByRole('heading', { level: 1, name: validData.profile.headline }),
       ).toBeInTheDocument();
     });
+  });
+
+  it('renders every enabled section cleanly from static snapshot data with zero runtime network requests', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+
+    const data = await portfolioSource.getPublishedPortfolio();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: data.profile.headline }),
+    ).toBeInTheDocument();
+
+    for (const anchorId of [
+      'work',
+      'experience',
+      'about',
+      'skills',
+      'education',
+      'certifications',
+      'contact',
+    ]) {
+      expect(document.getElementById(anchorId)).toBeInTheDocument();
+    }
+
+    expect(screen.getByText('SimplifyThem')).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });
