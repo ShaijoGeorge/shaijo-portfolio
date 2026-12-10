@@ -4,7 +4,7 @@ Monorepo for Shaijo George's portfolio platform, containing an independent publi
 
 ## Overview & Status
 
-- **`apps/portfolio` (Implemented — M4 Complete):** Standalone public portfolio application featuring Hero, Selected Projects with category filters & `/projects/:slug` case studies, Experience, About, Skills, Education, Certifications, Contact, generated A4 print/PDF CV fallback, dynamic SEO metadata, and `vercel.json` SPA routing.
+- **`apps/portfolio` (Implemented — M4 + M7.6 Snapshot Build Complete):** Standalone static public portfolio application consuming validated SHA-256-verified snapshots from Supabase Storage at build time (fail-closed in production, zero runtime Supabase SDK), featuring Hero, Selected Projects with category filters & `/projects/:slug` case studies, validated slug redirects (`<Navigate replace />`), Experience, About, Skills, Education, Certifications, Contact, generated A4 print/PDF CV fallback, dynamic SEO metadata, and `vercel.json` SPA routing.
 - **`supabase/` (Implemented — M5 + M7.2/M7.4/M7.5 Complete):** Local Supabase CLI configuration (`supabase/config.jsonc`) with PostgreSQL 17 migrations `0001`–`0010` (`portfolio-snapshots`, draft optimistic concurrency, `portfolio_publish_state` lock coordination), `publish-portfolio` Edge Function (`supabase/functions/publish-portfolio/`), synthetic seed fixtures (`supabase/seed.sql`), and pgTAP verification suites (`supabase/tests/01`–`06`).
 - **`apps/cms` (Implemented — M6 + M7.3–M7.5 Complete):** Private owner CMS ("Portfolio Studio") featuring owner authentication and password recovery, `portfolio_admins` RLS verification, read-only overview dashboard, project listing/filtering/revision inspection, project draft editor & relationships, private draft preview, and trusted Edge Function publishing/snapshot reconciliation. Remaining section editors, media upload promotion, and production hardening arrive in M8–M10.
 - **`packages/` (M7.1–M7.5 — Active Shared Packages):**
@@ -99,14 +99,15 @@ corepack pnpm install --frozen-lockfile
 Run commands from the repository root:
 
 ```powershell
-corepack pnpm dev:portfolio          # Start Vite dev server for apps/portfolio (default port 5173)
-corepack pnpm test:portfolio         # Run public portfolio Vitest suite (68 tests)
+corepack pnpm dev:portfolio          # Start Vite dev server for apps/portfolio using configured snapshot source
+corepack pnpm dev:portfolio:fixture  # Explicit local dev fixture mode (`mockPortfolioData`, dev server only)
+corepack pnpm test:portfolio         # Run public portfolio Vitest suite
 corepack pnpm typecheck:portfolio    # Run strict TypeScript check (tsc -b)
 corepack pnpm build:portfolio        # Typecheck & build production bundle to apps/portfolio/dist
 corepack pnpm preview:portfolio      # Preview the built portfolio bundle locally
 
 corepack pnpm dev:cms                # Start Vite dev server for apps/cms on port 5174
-corepack pnpm test:cms               # Run CMS Vitest suite (59 tests)
+corepack pnpm test:cms               # Run CMS Vitest suite
 corepack pnpm typecheck:cms          # Run strict TypeScript check (tsc -b)
 corepack pnpm build:cms            # Typecheck & build production bundle to apps/cms/dist
 corepack pnpm preview:cms          # Preview the built CMS bundle locally
@@ -152,14 +153,17 @@ corepack pnpm db:stop                # Stops local containers when finished
 
 ## Public Portfolio Architecture
 
-- **Validated Content Boundary:** UI components receive `PublishedPortfolioData` props from `portfolioSource` after passing `validatePortfolioData` (allowlisted keys, safe URL/slug checks, valid section layout variants, and theme tokens) rather than importing data fixtures directly.
+- **Build-Time Static Snapshot Consumption (M7.6):** During `build:portfolio` (and local `dev:portfolio` unless `dev:portfolio:fixture` is explicitly launched), [snapshotLoader.ts](./apps/portfolio/src/lib/snapshotLoader.ts) fetches `manifests/latest.json` (`cache: 'no-store'`), validates the manifest via `@shaijo-portfolio/content-schema`, downloads the exact immutable `snapshots/v1/portfolio-<sha256>.json` object, verifies downloaded UTF-8 bytes against the expected SHA-256 digest and byte size, validates the full payload with `validatePortfolioData()`, bakes it statically into `virtual:published-portfolio`, and emits `dist/snapshot-build-report.json`.
+- **Fail-Closed Guarantee & Runtime Independence:** Production builds (`vite build`) strictly reject `PORTFOLIO_USE_DEV_FIXTURE=true` and fail closed on missing configuration, unreachable manifests/snapshots, hash mismatches, unsupported `schemaVersion`, or invalid schemas—never falling back to stale bundles or static mock data. `apps/portfolio` has zero runtime Supabase dependencies and makes zero browser calls to Supabase APIs or Storage manifests.
+- **How CMS Publishing Becomes Live:** Publishing/unpublishing/reconciling in `apps/cms` via `publish-portfolio` updates `portfolio-snapshots/manifests/latest.json` and optionally sends an asynchronous Vercel deploy hook (`ENABLE_VERCEL_DEPLOY_HOOK=true`). The next Vercel production build (`pnpm --filter @shaijo-portfolio/portfolio build` with `PORTFOLIO_SNAPSHOT_BASE_URL` or `SUPABASE_URL`) fetches and bakes that newly referenced immutable snapshot into static output.
+- **Validated Content Boundary & Redirects:** UI components receive `PublishedPortfolioData` props through `portfolioSource`. Retired project slugs in `slugRedirects` are resolved via [slugRedirects.ts](./apps/portfolio/src/lib/slugRedirects.ts) and `<Navigate replace />` cleanly while rejecting self-loops, cycles, and unpublished draft targets. Because Vercel hosts this Vite app via the `/index.html` SPA rewrite in `apps/portfolio/vercel.json`, in-app slug redirects operate at route render time (HTTP `200`, not edge HTTP `301`/`308`).
 - **Configuration-Driven Sections:** `SectionRenderer` renders enabled sections dynamically by `order` and `layoutVariant` from `DEFAULT_SECTION_REGISTRY` (`hero`, `projects`, `experience`, `about`, `skills`, `education`, `certifications`, `contact`), while keeping optional `writing` disabled by default.
 - **Generated CV Fallback:** When `cvAsset.url` is provided, Navbar and Hero render a direct document link; when omitted and `cvAsset.generatedFallback === true`, they open an accessible print-to-PDF CV modal generated strictly from published portfolio data with `@media print` A4 styles.
 - **SEO & Client-Side Rendering Note:** `seoMetadata.ts` dynamically updates document titles, descriptions, `<link rel="canonical">` (when `canonicalBaseUrl` is configured), Open Graph, and Twitter/X card tags per route and cleans up on navigation. Because `apps/portfolio` uses client-side Vite rendering, crawler/social-preview prerendering (or static generation) and `sitemap.xml` generation remain scoped for production deployment hardening once the live domain is finalized.
 
-## CMS & Backend Architecture (M5–M6 Complete, M7–M10 Deferred)
+## CMS & Backend Architecture (M5–M7 Complete, M8–M10 Deferred)
 
-- **Runtime Independence:** `apps/portfolio` remains independent of runtime Supabase queries in visitor browsers; it reads validated published portfolio content.
-- **Database Security & Allowlist (M5):** PostgreSQL RLS restricts base tables to allowlisted owners (`public.portfolio_admins`), revokes direct browser writes, excludes `private` helpers from PostgREST, and keeps publishing/visibility/media-deletion RPCs restricted to trusted `service_role` callers. See [docs/DATABASE.md](./docs/DATABASE.md).
-- **Private CMS (`apps/cms` — M6):** Uses browser-safe `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only, enforces `portfolio_admins` verification before rendering protected routes, supports local Mailpit password recovery (`/auth/recovery`), and displays a read-only overview dashboard and milestone placeholders (`/projects`..`/settings`). See [apps/cms/README.md](./apps/cms/README.md).
-- **Deferred Scope (M7–M10):** Draft editing, portfolio snapshot validation (`validatePortfolioData()`), trusted publishing/unpublishing UI (`M7`), remaining content editors and archival workflows (`M8`), media upload/promotion and theme customization (`M9`), and production domain/CORS/hosting hardening (`M10`) are not yet enabled.
+- **Runtime Independence:** `apps/portfolio` remains independent of runtime Supabase queries in visitor browsers; it bakes validated published snapshots statically at build time.
+- **Database Security & Allowlist (M5):** PostgreSQL RLS restricts base tables to allowlisted owners (`public.portfolio_admins`), revokes direct browser writes, excludes `private` helpers from PostgREST, and keeps publishing/visibility/media-deletion/snapshot-lock RPCs restricted to trusted `service_role` callers. See [docs/DATABASE.md](./docs/DATABASE.md).
+- **Private CMS (`apps/cms` — M6–M7.5):** Uses browser-safe `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` only, enforces `portfolio_admins` verification before rendering protected routes, supports project draft CRUD/revisions/preview and trusted Edge Function snapshot publishing/reconciliation. See [apps/cms/README.md](./apps/cms/README.md).
+- **Deferred Scope (M8–M10):** Remaining content editors and archival workflows (`M8`), media upload/promotion and theme customization (`M9`), and production domain/CORS/hosting hardening (`M10`) remain deferred.

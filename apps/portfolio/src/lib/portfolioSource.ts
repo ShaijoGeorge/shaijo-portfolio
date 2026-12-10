@@ -1,4 +1,4 @@
-import { mockPortfolioData } from '../data/mockPortfolio';
+import publishedSnapshotData from 'virtual:published-portfolio';
 import type { ProjectItem, PublishedPortfolioData } from '../types/portfolio';
 import { validatePortfolioData } from './validatePortfolio';
 
@@ -30,4 +30,4 @@ export function createValidatedPortfolioSource(rawData: unknown): PortfolioDataS
 }
 
 export const portfolioSource: PortfolioDataSource =
-  createValidatedPortfolioSource(mockPortfolioData);
+  createValidatedPortfolioSource(publishedSnapshotData);

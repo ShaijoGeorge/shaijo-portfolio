@@ -155,3 +155,118 @@ export function validateSnapshotManifest(input: unknown): PublishedSnapshotManif
 
   return input as PublishedSnapshotManifest;
 }
+
+function normalizeSnapshotBaseUrl(rawBaseUrl: string): string {
+  const trimmed = rawBaseUrl.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    throw new Error('Snapshot base URL is required');
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error('Snapshot base URL must be a valid absolute URL');
+  }
+
+  if (parsed.username !== '' || parsed.password !== '') {
+    throw new Error('Snapshot base URL must not contain embedded credentials');
+  }
+
+  if (parsed.search !== '' || parsed.hash !== '') {
+    throw new Error('Snapshot base URL must not contain query parameters or hash fragments');
+  }
+
+  const isLocalhost =
+    parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalhost)) {
+    throw new Error(
+      'Snapshot base URL must use https: (http: is permitted only for localhost / 127.0.0.1)',
+    );
+  }
+
+  return trimmed;
+}
+
+export function resolveSnapshotManifestUrl(snapshotBaseUrl: string): string {
+  const normalizedBase = normalizeSnapshotBaseUrl(snapshotBaseUrl);
+  return `${normalizedBase}/${LATEST_MANIFEST_OBJECT_PATH}`;
+}
+
+export function resolveImmutableSnapshotUrl(
+  snapshotBaseUrl: string,
+  manifestInput: unknown,
+): string {
+  const normalizedBase = normalizeSnapshotBaseUrl(snapshotBaseUrl);
+  const manifest = validateSnapshotManifest(manifestInput);
+  return `${normalizedBase}/${manifest.snapshotPath}`;
+}
+
+export interface VerifiedPublishedSnapshot {
+  readonly data: PublishedPortfolioData;
+  readonly manifest: PublishedSnapshotManifest;
+  readonly sha256: string;
+  readonly byteSize: number;
+}
+
+export async function verifyAndParsePublishedSnapshotBytes(params: {
+  readonly manifest: unknown;
+  readonly snapshotBytes: Uint8Array;
+}): Promise<VerifiedPublishedSnapshot> {
+  const manifest = validateSnapshotManifest(params.manifest);
+  const byteSize = params.snapshotBytes.byteLength;
+
+  if (byteSize <= 0 || byteSize > SNAPSHOT_MAX_BYTES) {
+    throw new Error(
+      `Snapshot payload size (${byteSize} bytes) must be between 1 and ${SNAPSHOT_MAX_BYTES} bytes`,
+    );
+  }
+
+  if (byteSize !== manifest.byteSize) {
+    throw new Error(
+      `Downloaded snapshot byte size (${byteSize}) does not match manifest byteSize (${manifest.byteSize})`,
+    );
+  }
+
+  const actualSha256 = await computeSha256Hex(params.snapshotBytes);
+  if (actualSha256 !== manifest.sha256) {
+    throw new Error(
+      `Snapshot SHA-256 mismatch: expected ${manifest.sha256}, computed ${actualSha256}`,
+    );
+  }
+
+  let decodedText: string;
+  try {
+    decodedText = new TextDecoder('utf-8', { fatal: true }).decode(params.snapshotBytes);
+  } catch {
+    throw new Error('Snapshot bytes are not valid UTF-8');
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(decodedText);
+  } catch {
+    throw new Error('Snapshot payload is not valid JSON');
+  }
+
+  const validatedData = validatePortfolioData(parsedJson);
+
+  if (validatedData.schemaVersion !== manifest.schemaVersion) {
+    throw new Error(
+      `Snapshot schemaVersion (${validatedData.schemaVersion}) does not match manifest schemaVersion (${manifest.schemaVersion})`,
+    );
+  }
+
+  if (validatedData.projects.length !== manifest.projectCount) {
+    throw new Error(
+      `Snapshot project count (${validatedData.projects.length}) does not match manifest projectCount (${manifest.projectCount})`,
+    );
+  }
+
+  return {
+    data: validatedData,
+    manifest,
+    sha256: actualSha256,
+    byteSize,
+  };
+}

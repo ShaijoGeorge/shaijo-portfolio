@@ -9,7 +9,7 @@ import {
   ArrowRight,
   RefreshCw,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { PortfolioShell } from '../components/layout/PortfolioShell';
 import { usePublishedProject } from '../hooks/usePublishedProject';
 import type { PortfolioDataSource } from '../lib/portfolioSource';
@@ -59,6 +59,7 @@ export function ProjectDetailPage({
   slugOverride,
 }: ProjectDetailPageProps) {
   const params = useParams<{ slug: string }>();
+  const location = useLocation();
   const resolvedSlug = slugOverride ?? params.slug;
   const { state, reload } = usePublishedProject(resolvedSlug, source);
 
@@ -177,6 +178,15 @@ export function ProjectDetailPage({
           </div>
         </section>
       </main>
+    );
+  }
+
+  if (state.status === 'redirect') {
+    return (
+      <Navigate
+        to={{ pathname: `/projects/${state.redirectToSlug}`, hash: location.hash }}
+        replace
+      />
     );
   }
 

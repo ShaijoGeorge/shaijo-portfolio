@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { portfolioSource, type PortfolioDataSource } from '../lib/portfolioSource';
+import { resolvePublishedProjectRoute } from '../lib/slugRedirects';
 import type { ProjectItem, PublishedPortfolioData } from '../types/portfolio';
 
 export type PublishedProjectState =
   | { status: 'loading' }
   | { status: 'ready'; project: ProjectItem; portfolio: PublishedPortfolioData }
+  | { status: 'redirect'; redirectToSlug: string; portfolio: PublishedPortfolioData }
   | { status: 'not-found'; portfolio: PublishedPortfolioData | null }
   | { status: 'error'; error: Error };
 
@@ -14,6 +16,12 @@ type InternalPublishedProjectState =
       status: 'ready';
       slug: string;
       project: ProjectItem;
+      portfolio: PublishedPortfolioData;
+    }
+  | {
+      status: 'redirect';
+      slug: string;
+      redirectToSlug: string;
       portfolio: PublishedPortfolioData;
     }
   | {
@@ -69,18 +77,40 @@ export function usePublishedProject(
         if (cancelled) {
           return;
         }
-        if (!project) {
+        if (project) {
           setInternalState({
-            status: 'not-found',
+            status: 'ready',
             slug: normalizedSlug,
+            project,
             portfolio,
           });
           return;
         }
+
+        const routeResolution = resolvePublishedProjectRoute(normalizedSlug, portfolio);
+        if (routeResolution.kind === 'match') {
+          setInternalState({
+            status: 'ready',
+            slug: normalizedSlug,
+            project: routeResolution.project,
+            portfolio,
+          });
+          return;
+        }
+
+        if (routeResolution.kind === 'redirect') {
+          setInternalState({
+            status: 'redirect',
+            slug: normalizedSlug,
+            redirectToSlug: routeResolution.destinationSlug,
+            portfolio,
+          });
+          return;
+        }
+
         setInternalState({
-          status: 'ready',
+          status: 'not-found',
           slug: normalizedSlug,
-          project,
           portfolio,
         });
       })
@@ -117,6 +147,15 @@ export function usePublishedProject(
         state: {
           status: 'ready',
           project: internalState.project,
+          portfolio: internalState.portfolio,
+        },
+        reload,
+      };
+    case 'redirect':
+      return {
+        state: {
+          status: 'redirect',
+          redirectToSlug: internalState.redirectToSlug,
           portfolio: internalState.portfolio,
         },
         reload,

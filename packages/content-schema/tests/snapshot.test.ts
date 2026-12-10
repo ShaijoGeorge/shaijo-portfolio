@@ -4,9 +4,12 @@ import {
   buildImmutableSnapshotPath,
   buildSnapshotManifest,
   computeSha256Hex,
+  resolveImmutableSnapshotUrl,
+  resolveSnapshotManifestUrl,
   SNAPSHOT_MAX_BYTES,
   serializePublishedSnapshot,
   validateSnapshotManifest,
+  verifyAndParsePublishedSnapshotBytes,
 } from '../src/snapshot.ts';
 
 describe('snapshot helpers and manifest contract', () => {
@@ -66,5 +69,58 @@ describe('snapshot helpers and manifest contract', () => {
         projectCount: 0,
       }),
     ).toThrow(/projectCount/i);
+  });
+
+  it('resolves safe manifest/snapshot URLs and verifies exact bytes against SHA-256 and schema', async () => {
+    const serialized = await serializePublishedSnapshot(mockPortfolioData);
+    const manifest = buildSnapshotManifest({
+      generation: 12,
+      snapshotPath: serialized.snapshotPath,
+      sha256: serialized.sha256,
+      byteSize: serialized.byteSize,
+      projectCount: serialized.data.projects.length,
+    });
+
+    expect(
+      resolveSnapshotManifestUrl(
+        'https://project.supabase.co/storage/v1/object/public/portfolio-snapshots/',
+      ),
+    ).toBe(
+      'https://project.supabase.co/storage/v1/object/public/portfolio-snapshots/manifests/latest.json',
+    );
+    expect(
+      resolveImmutableSnapshotUrl(
+        'http://127.0.0.1:54321/storage/v1/object/public/portfolio-snapshots',
+        manifest,
+      ),
+    ).toBe(
+      `http://127.0.0.1:54321/storage/v1/object/public/portfolio-snapshots/${serialized.snapshotPath}`,
+    );
+
+    // Reject insecure remote HTTP or credentialed URLs
+    expect(() =>
+      resolveSnapshotManifestUrl(
+        'http://remote.supabase.co/storage/v1/object/public/portfolio-snapshots',
+      ),
+    ).toThrow(/https:/i);
+    expect(() =>
+      resolveSnapshotManifestUrl(
+        'https://user:pass@project.supabase.co/storage/v1/object/public/portfolio-snapshots',
+      ),
+    ).toThrow(/credentials/i);
+
+    const verified = await verifyAndParsePublishedSnapshotBytes({
+      manifest,
+      snapshotBytes: serialized.utf8Bytes,
+    });
+    expect(verified.sha256).toBe(serialized.sha256);
+    expect(verified.data.projects).toHaveLength(mockPortfolioData.projects.length);
+
+    // Reject tampered bytes even with identical byteLength
+    const tampered = new Uint8Array(serialized.utf8Bytes);
+    tampered[tampered.length - 2] = tampered[tampered.length - 2] === 32 ? 120 : 32;
+    await expect(
+      verifyAndParsePublishedSnapshotBytes({ manifest, snapshotBytes: tampered }),
+    ).rejects.toThrow(/SHA-256 mismatch/i);
   });
 });
