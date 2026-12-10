@@ -37,10 +37,17 @@ export interface MockQueryResult {
   error: { message: string; code?: string } | null;
 }
 
+export interface MockTableQueryFilter {
+  op: 'eq' | 'in';
+  column: string;
+  value: string | readonly string[];
+}
+
 export interface MockTableQueryRequest {
   table: string;
   columns: string;
   selectOptions?: unknown;
+  filters?: MockTableQueryFilter[];
   orders: Array<{ column: string; options?: unknown }>;
   range?: { from: number; to: number };
   limit?: number;
@@ -92,6 +99,7 @@ export function createMockSupabaseHarness(options?: {
       table,
       columns,
       selectOptions,
+      filters: [],
       orders: [],
     };
     let eqUserId = '';
@@ -115,6 +123,11 @@ export function createMockSupabaseHarness(options?: {
       eq: (column: string, value: string) => {
         eq(column, value);
         eqUserId = value;
+        request.filters?.push({ op: 'eq', column, value });
+        return builder;
+      },
+      in: (column: string, values: readonly string[]) => {
+        request.filters?.push({ op: 'in', column, value: [...values] });
         return builder;
       },
       order: (column: string, orderOptions?: unknown) => {

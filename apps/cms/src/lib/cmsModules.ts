@@ -43,7 +43,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Case studies, featured engineering plates, slugs, and draft/published revisions.',
     plannedMilestone: 'M7',
-    plannedSummary: 'Planned in M7 (Project management vertical slice: draft forms, preview, publish/unpublish, and redirects).',
+    plannedSummary: 'Active in M7.3 (listing, search, filtering, sorting, and read-only revision history); editing and publishing arrive in M7.4–M7.5.',
     relatedContentTypes: ['project'],
   },
   {
@@ -134,7 +134,7 @@ export const CMS_MODULE_BY_KEY: Readonly<Record<CmsModuleKey, CmsModuleDefinitio
   >;
 
 export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODULES.filter(
-  (mod) => mod.key !== 'dashboard',
+  (mod) => mod.key !== 'dashboard' && mod.key !== 'projects',
 );
 
 export function getCmsModuleByPath(pathname: string): CmsModuleDefinition | null {
