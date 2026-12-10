@@ -1,0 +1,13 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { CmsShell } from '../components/layout/CmsShell';
+import { useAuth } from '../hooks/useAuth';
+import { fetchContentItemRevisionsHistory, type CmsContentRevisionRow } from '../lib/contentQueries';
+
+export function SettingsNavigationHistoryPage() {
+  const { contentItemId, contentType } = useParams<{ contentItemId: string; contentType: string }>();
+  const { client, status } = useAuth(); const [revisions, setRevisions] = useState<readonly CmsContentRevisionRow[]>([]); const [selected, setSelected] = useState<CmsContentRevisionRow | null>(null); const [message, setMessage] = useState('Loading revision history…');
+  useEffect(() => { if (!client || status !== 'authorized_owner' || !contentItemId) return; void fetchContentItemRevisionsHistory(client, contentItemId).then((result) => { if (!result.ok) setMessage(result.error.message); else { setRevisions(result.revisions); setSelected(result.revisions[0] ?? null); setMessage(result.revisions.length ? '' : 'No revisions found.'); } }); }, [client, contentItemId, status]);
+  const back = contentType === 'navigation_item' || contentType === 'social_link' || contentType === 'contact_link' ? '/navigation' : '/settings';
+  return <CmsShell pageTitle="Revision history"><main className="mx-auto max-w-6xl space-y-6 p-5 sm:p-8"><Link to={back} className="text-sm text-accent">← Return to editor</Link><h1 className="font-display text-3xl font-bold">Immutable revision history</h1>{message && <p role="status">{message}</p>}<div className="grid gap-6 lg:grid-cols-[.6fr_1.4fr]"><nav aria-label="Available revisions" className="rounded-xl border border-border-light bg-surface p-4"><ul className="space-y-2">{revisions.map((revision) => <li key={revision.id}><button onClick={() => setSelected(revision)} className="w-full rounded border border-border-light p-3 text-left text-sm">Revision {revision.revision_number}<span className="block text-xs text-ink-tertiary">{new Date(revision.created_at).toLocaleString()}</span></button></li>)}</ul></nav><section className="rounded-xl border border-border-light bg-surface p-4"><h2 className="font-display font-bold">{selected ? `Revision ${selected.revision_number}` : 'Select a revision'}</h2>{selected && <><p className="mt-2 text-xs text-ink-secondary">Read-only inspection. Selecting a historical revision does not restore, save, or publish it.</p><pre className="mt-4 overflow-auto rounded bg-paper p-4 text-xs">{JSON.stringify(selected.payload, null, 2)}</pre></>}</section></div></main></CmsShell>;
+}

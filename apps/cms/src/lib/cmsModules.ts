@@ -116,7 +116,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'studio',
     shortDescription: 'Header navigation items, social links, and owner-approved contact channels.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Navigation destinations, social profiles, and contact link management).',
+    plannedSummary: 'Active in M8.4 (draft revisions for navigation destinations, social profiles, and contact links).',
     relatedContentTypes: ['navigation_item', 'social_link', 'contact_link'],
   },
   {
@@ -126,7 +126,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'studio',
     shortDescription: 'Profile identity, SEO defaults, CV asset configuration, and site metadata.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Profile/About copy, site settings, SEO metadata, and CV publishing configuration).',
+    plannedSummary: 'Active in M8.4 (profile identity, site settings, SEO metadata, and CV configuration).',
     relatedContentTypes: ['profile', 'site_settings'],
   },
 ] as const;
@@ -143,7 +143,9 @@ export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODUL
     mod.key !== 'experience' &&
     mod.key !== 'skills' &&
     mod.key !== 'education' &&
-    mod.key !== 'certifications',
+    mod.key !== 'certifications' &&
+    mod.key !== 'navigation' &&
+    mod.key !== 'settings',
 );
 
 export function getCmsModuleByPath(pathname: string): CmsModuleDefinition | null {

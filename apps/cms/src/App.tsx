@@ -28,6 +28,9 @@ import { SkillEditorPage } from './pages/SkillEditorPage';
 import { SkillPreviewPage } from './pages/SkillPreviewPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { SettingsNavigationPage } from './pages/SettingsNavigationPage';
+import { SettingsNavigationPreviewPage } from './pages/SettingsNavigationPreviewPage';
+import { SettingsNavigationHistoryPage } from './pages/SettingsNavigationHistoryPage';
 
 export interface AppProps {
   clientOverride?: CmsSupabaseClient;
@@ -88,6 +91,10 @@ export function CmsRoutes() {
         <Route path="/certifications/new" element={<CertificationEditorPage />} />
         <Route path="/certifications/:certificationId/edit" element={<CertificationEditorPage />} />
         <Route path="/certifications/:certificationId/preview" element={<CertificationPreviewPage />} />
+        <Route path="/settings" element={<SettingsNavigationPage />} />
+        <Route path="/navigation" element={<SettingsNavigationPage />} />
+        <Route path="/content/:contentType/:contentItemId/preview" element={<SettingsNavigationPreviewPage />} />
+        <Route path="/content/:contentType/:contentItemId/history" element={<SettingsNavigationHistoryPage />} />
         {CMS_PLACEHOLDER_MODULES.map((mod) => (
           <Route
             key={mod.key}

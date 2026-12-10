@@ -6,11 +6,16 @@ import {
   computeSha256Hex,
   serializePublishedSnapshot,
   validateCertificationItem,
+  validateContactLink,
   validateEducationItem,
   validateExperienceItem,
+  validateNavigationItem,
+  validateProfileContent,
   validateProjectItem,
+  validateSiteSettings,
   validateSkillCategoryItem,
   validateSkillItem,
+  validateSocialLink,
   IMMUTABLE_SNAPSHOT_CACHE_CONTROL,
   LATEST_MANIFEST_OBJECT_PATH,
   MANIFEST_CACHE_CONTROL,
@@ -216,6 +221,11 @@ const PUBLISHABLE_CONTENT_TYPES = new Set([
   'skill_category',
   'education',
   'certification',
+  'profile',
+  'site_settings',
+  'navigation_item',
+  'social_link',
+  'contact_link',
 ] as const);
 type PublishableContentType =
   | 'project'
@@ -223,7 +233,12 @@ type PublishableContentType =
   | 'skill'
   | 'skill_category'
   | 'education'
-  | 'certification';
+  | 'certification'
+  | 'profile'
+  | 'site_settings'
+  | 'navigation_item'
+  | 'social_link'
+  | 'contact_link';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -1019,6 +1034,30 @@ export function createPublishPortfolioHandler(
               id: String(itemRow.id),
               sortOrder: sortOrderValue,
               skills: resolvedCategorySkills,
+            });
+          } else if (targetContentType === 'profile') {
+            // Singleton: id is not stored in the revision payload, only the content shape.
+            validateProfileContent(cleanPayload);
+          } else if (targetContentType === 'site_settings') {
+            // Singleton: id is not stored in the revision payload, only the content shape.
+            validateSiteSettings(cleanPayload);
+          } else if (targetContentType === 'navigation_item') {
+            validateNavigationItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'social_link') {
+            validateSocialLink({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'contact_link') {
+            validateContactLink({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
             });
           }
         } catch (err) {

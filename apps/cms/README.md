@@ -1,6 +1,6 @@
 # `apps/cms` — Portfolio Studio
 
-Private administrative web application for managing portfolio content drafts, media staging, appearance configuration, and publication workflows.
+Private administrative web application for managing portfolio content drafts, media staging, appearance configuration, and publication workflows. M8.4 adds owner-only draft management for profile, site settings, navigation, social links, and contact links at `/settings` and `/navigation`; these use immutable optimistic-concurrency-checked saves and existing snapshot publication.
 
 > **Current Status (M8.3 Complete; M8.4–M10 Remaining):** Owner-only CMS workspace featuring active Project, Experience, Skills/Skill Categories, Education, and Certifications management modules (listing, filtering, immutable draft editing via `save_content_draft_checked()` and `save_skill_category_draft_checked()`, versioned draft vs published category memberships, read-only certification media metadata preservation, revision history, private preview using `@shaijo-portfolio/portfolio-ui`, and trusted `publish-portfolio` snapshot workflows). Remaining M8 modules (Profile/Navigation/Settings and Archival workflows in `M8.4–M8.5`), M9 media/theme customization, and M10 hardening remain planned.
 
@@ -44,7 +44,7 @@ All dashboard routes (`/`, `/projects`, `/experience`, `/skills`, `/education`, 
     - Private draft previews render `SkillsSection` (`three-column` / `compact` layout toggle) via `@shaijo-portfolio/portfolio-ui`. Trusted publishing validates member skills (non-empty, published, enabled, non-archived) and guards against unpublishing/hiding a skill that is the sole remaining visible member of a published category.
   - **Education (`/education`, `/education/new`, `/education/:educationId/edit`, `/education/:educationId/preview`):** Canonical `EducationItem` rules (`degree`, `institution`, `fieldOfStudy?`, `location`, `startDate?`, `endDate?`, `periodLabel`, `details?`, `sortOrder`), search/filter/sort, immutable revision inspection, private preview via `@shaijo-portfolio/portfolio-ui` `EducationSection` (`split-card` / `stacked` layout toggle), and trusted snapshot publishing.
   - **Certifications (`/certifications`, `/certifications/new`, `/certifications/:certificationId/edit`, `/certifications/:certificationId/preview`):** Canonical `CertificationItem` rules (`title`, `issuer`, `issueDate?`, `displayDate`, `focus`, `credentialUrl?`, optional `media`, `sortOrder`), per-revision `content_revision_media` / inline media inspection shown strictly read-only with automatic preservation across draft saves (upload/promote/delete remain deferred to M9; staging media paths never leak in preview), private preview via `@shaijo-portfolio/portfolio-ui` `CertificationsSection` (`two-column` / `list` layout toggle), and trusted snapshot publishing.
-- **Module Placeholders (`/media`, `/appearance`, `/navigation`, `/settings`):** Clear read-only roadmap views documenting remaining planned milestones (`M8.4–M8.5`, `M9`) without fake edit/upload/publish controls.
+- **Module Placeholders (`/media`, `/appearance`):** Clear read-only roadmap views documenting remaining planned milestones.
 
 ## Authentication, Session Handling & Owner Authorization
 

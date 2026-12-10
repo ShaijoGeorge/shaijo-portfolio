@@ -14,11 +14,15 @@ import {
   type CertificationItem,
   type EducationItem,
   type ExperienceItem,
+  type NavigationItem,
+  type ProfessionalLinkItem,
+  type ProfileContent,
   type ProjectItem,
   type PublishedPortfolioData,
   type SectionConfigEntry,
   type SectionConfiguration,
   type SectionKey,
+  type SiteSettings,
   type SkillCategoryItem,
   type SkillItem,
 } from './types.ts';
@@ -37,6 +41,7 @@ export interface SafeUrlOptions {
   allowRelative?: boolean;
   allowAnchor?: boolean;
   allowMailto?: boolean;
+  allowTel?: boolean;
 }
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -420,6 +425,16 @@ export function isSafeUrl(value: unknown, options: SafeUrlOptions = {}): value i
         return false;
       }
       return MAILTO_ADDRESS_PATTERN.test(parsed.pathname);
+    }
+
+    if (options.allowTel && parsed.protocol === 'tel:') {
+      if (parsed.username !== '' || parsed.password !== '' || parsed.hostname !== '') {
+        return false;
+      }
+      if (parsed.search !== '' || parsed.hash !== '') {
+        return false;
+      }
+      return /^\+?[0-9().-]{3,}$/.test(parsed.pathname);
     }
 
     return false;
@@ -1267,9 +1282,9 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   }
 
   // Social & contact links
-  for (const [key, allowMailto] of [
-    ['socialLinks', false],
-    ['contactLinks', true],
+  for (const [key, allowMailto, allowTel] of [
+    ['socialLinks', false, false],
+    ['contactLinks', true, true],
   ] as const) {
     const list = input[key];
     if (!Array.isArray(list)) {
@@ -1287,7 +1302,7 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
       validateUniqueId(link.id, seenLinkIds, p, issues);
       if (!isNonEmptyString(link.label)) issues.push(`${p}.label is required`);
       if (!isNonEmptyString(link.platform)) issues.push(`${p}.platform is required`);
-      if (!isSafeUrl(link.url, { allowMailto })) {
+      if (!isSafeUrl(link.url, { allowMailto, allowTel })) {
         issues.push(`${p}.url "${String(link.url)}" is unsafe or invalid`);
       }
       if (!isOneOf(link.iconKey, ICON_KEYS)) {
@@ -1317,4 +1332,284 @@ export function getOrderedEnabledSections(
   return [...config.sections]
     .filter((section) => section.enabled)
     .sort((a, b) => a.order - b.order);
+}
+
+// ---------------------------------------------------------------------------
+// Individual item validators for the five M8.4 content types.
+// These are used by the publish-portfolio Edge Function for pre-flight
+// validation before calling publish_content_item.
+// ---------------------------------------------------------------------------
+
+/**
+ * Validates a profile revision payload.
+ * Applies the same rules as the profile block inside validatePortfolioData().
+ * The id is NOT part of the revision payload for singleton types.
+ */
+export function validateProfileContent(input: unknown): ProfileContent {
+  const issues: string[] = [];
+  const p = 'profile';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, PROFILE_ALLOWED_KEYS, p, issues);
+
+  for (const field of [
+    'displayName',
+    'professionalTitle',
+    'headline',
+    'subheadline',
+    'resumeSummary',
+    'aboutHeading',
+    'locationLabel',
+  ] as const) {
+    if (!isNonEmptyString(input[field])) {
+      issues.push(`${p}.${field} is required`);
+    }
+  }
+
+  validateOptionalNonEmptyString(input.availabilityLabel, `${p}.availabilityLabel`, issues);
+
+  validateStringArray(input.aboutParagraphs, `${p}.aboutParagraphs`, issues, { minLength: 1 });
+
+  if (!Array.isArray(input.focusAreas)) {
+    issues.push(`${p}.focusAreas must be an array`);
+  } else {
+    const seenFocusIds = new Set<string>();
+    input.focusAreas.forEach((fa, idx) => {
+      const fp = `${p}.focusAreas[${idx}]`;
+      if (!isRecord(fa)) {
+        issues.push(`${fp} must be an object`);
+        return;
+      }
+      assertAllowedKeys(fa, FOCUS_AREA_ALLOWED_KEYS, fp, issues);
+      validateUniqueId(fa.id, seenFocusIds, fp, issues);
+      if (!isNonEmptyString(fa.area)) issues.push(`${fp}.area is required`);
+      if (!isNonEmptyString(fa.detail)) issues.push(`${fp}.detail is required`);
+    });
+  }
+
+  if (input.portrait !== undefined) {
+    validateMediaRef(input.portrait, `${p}.portrait`, issues);
+  }
+
+  if (!isRecord(input.cvAsset)) {
+    issues.push(`${p}.cvAsset must be an object`);
+  } else {
+    assertAllowedKeys(input.cvAsset, DOCUMENT_REF_ALLOWED_KEYS, `${p}.cvAsset`, issues);
+    if (!isNonEmptyString(input.cvAsset.id)) issues.push(`${p}.cvAsset.id is required`);
+    if (!isNonEmptyString(input.cvAsset.label)) issues.push(`${p}.cvAsset.label is required`);
+    if (
+      input.cvAsset.url !== undefined &&
+      !isSafeUrl(input.cvAsset.url, { allowRelative: true })
+    ) {
+      issues.push(`${p}.cvAsset.url must be a safe URL`);
+    }
+    if (
+      input.cvAsset.mimeType !== undefined &&
+      input.cvAsset.mimeType !== 'application/pdf'
+    ) {
+      issues.push(`${p}.cvAsset.mimeType must be "application/pdf" when provided`);
+    }
+    if (typeof input.cvAsset.generatedFallback !== 'boolean') {
+      issues.push(`${p}.cvAsset.generatedFallback must be boolean`);
+    }
+  }
+
+  if (!Array.isArray(input.heroCtas)) {
+    issues.push(`${p}.heroCtas must be an array`);
+  } else {
+    const seenCtaIds = new Set<string>();
+    input.heroCtas.forEach((cta, idx) => {
+      const cp = `${p}.heroCtas[${idx}]`;
+      if (!isRecord(cta)) {
+        issues.push(`${cp} must be an object`);
+        return;
+      }
+      assertAllowedKeys(cta, ACTION_LINK_ALLOWED_KEYS, cp, issues);
+      validateUniqueId(cta.id, seenCtaIds, cp, issues);
+      if (!isNonEmptyString(cta.label)) issues.push(`${cp}.label is required`);
+      if (!isOneOf(cta.destinationType, NAVIGATION_DESTINATION_TYPES)) {
+        issues.push(`${cp}.destinationType is invalid`);
+      } else if (
+        !isSafeUrl(cta.destination, {
+          allowAnchor: cta.destinationType === 'anchor',
+          allowRelative: cta.destinationType === 'internal',
+        })
+      ) {
+        issues.push(`${cp}.destination is unsafe or malformed`);
+      }
+      if (!isOneOf(cta.variant, ACTION_LINK_VARIANTS)) {
+        issues.push(`${cp}.variant must be "primary" or "secondary"`);
+      }
+      if (cta.openInNewTab !== undefined && typeof cta.openInNewTab !== 'boolean') {
+        issues.push(`${cp}.openInNewTab must be boolean when provided`);
+      }
+      if (typeof cta.enabled !== 'boolean') {
+        issues.push(`${cp}.enabled must be boolean`);
+      }
+    });
+  }
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as ProfileContent;
+}
+
+/**
+ * Validates a site_settings revision payload.
+ * Applies the same rules as the siteSettings block inside validatePortfolioData().
+ * The id is NOT part of the revision payload for singleton types.
+ */
+export function validateSiteSettings(input: unknown): SiteSettings {
+  const issues: string[] = [];
+  const p = 'site_settings';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, SITE_SETTINGS_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.siteName)) issues.push(`${p}.siteName is required`);
+  if (!isNonEmptyString(input.defaultSeoTitle)) {
+    issues.push(`${p}.defaultSeoTitle is required`);
+  }
+  if (!isNonEmptyString(input.defaultSeoDescription)) {
+    issues.push(`${p}.defaultSeoDescription is required`);
+  }
+  if (
+    input.canonicalBaseUrl !== undefined &&
+    !isSafeUrl(input.canonicalBaseUrl)
+  ) {
+    issues.push(`${p}.canonicalBaseUrl must be a safe https: URL`);
+  }
+  if (input.defaultSocialImage !== undefined) {
+    validateMediaRef(input.defaultSocialImage, `${p}.defaultSocialImage`, issues);
+  }
+  if (!isNonEmptyString(input.footerTagline)) {
+    issues.push(`${p}.footerTagline is required`);
+  }
+  if (!isNonEmptyString(input.copyrightOwner)) {
+    issues.push(`${p}.copyrightOwner is required`);
+  }
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as SiteSettings;
+}
+
+/**
+ * Validates a navigation_item revision payload combined with item-level id and sortOrder.
+ * Applies the same destination rules as the navigation block inside validatePortfolioData().
+ */
+export function validateNavigationItem(input: unknown): NavigationItem {
+  const issues: string[] = [];
+  const p = 'navigation_item';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, NAVIGATION_ITEM_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.id)) issues.push(`${p}.id is required`);
+  if (!isNonEmptyString(input.label)) issues.push(`${p}.label is required`);
+
+  if (!isOneOf(input.destinationType, NAVIGATION_DESTINATION_TYPES)) {
+    issues.push(`${p}.destinationType is invalid`);
+  } else {
+    const safe =
+      input.destinationType === 'anchor'
+        ? isSafeUrl(input.destination, { allowAnchor: true })
+        : input.destinationType === 'internal'
+          ? isSafeUrl(input.destination, { allowRelative: true })
+          : isSafeUrl(input.destination);
+    if (!safe) {
+      issues.push(
+        `${p}.destination "${String(input.destination)}" is invalid for ${String(input.destinationType)}`,
+      );
+    }
+  }
+
+  if (typeof input.openInNewTab !== 'boolean') issues.push(`${p}.openInNewTab must be boolean`);
+  validateNonNegativeInt(input.sortOrder, `${p}.sortOrder`, issues);
+  if (typeof input.enabled !== 'boolean') issues.push(`${p}.enabled must be boolean`);
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as NavigationItem;
+}
+
+/**
+ * Validates a social_link revision payload combined with item-level id and sortOrder.
+ * Accepts only safe HTTPS destinations; mailto: and tel: are not permitted for social links.
+ */
+export function validateSocialLink(input: unknown): ProfessionalLinkItem {
+  const issues: string[] = [];
+  const p = 'social_link';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, PROFESSIONAL_LINK_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.id)) issues.push(`${p}.id is required`);
+  if (!isNonEmptyString(input.label)) issues.push(`${p}.label is required`);
+  if (!isNonEmptyString(input.platform)) issues.push(`${p}.platform is required`);
+  if (!isSafeUrl(input.url)) {
+    issues.push(`${p}.url "${String(input.url)}" is unsafe or invalid`);
+  }
+  if (!isOneOf(input.iconKey, ICON_KEYS)) {
+    issues.push(`${p}.iconKey "${String(input.iconKey)}" is not allowlisted`);
+  }
+  validateNonNegativeInt(input.sortOrder, `${p}.sortOrder`, issues);
+  if (typeof input.enabled !== 'boolean') issues.push(`${p}.enabled must be boolean`);
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as ProfessionalLinkItem;
+}
+
+/**
+ * Validates a contact_link revision payload combined with item-level id and sortOrder.
+ * Permits mailto: and tel: in addition to safe HTTPS destinations.
+ */
+export function validateContactLink(input: unknown): ProfessionalLinkItem {
+  const issues: string[] = [];
+  const p = 'contact_link';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, PROFESSIONAL_LINK_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.id)) issues.push(`${p}.id is required`);
+  if (!isNonEmptyString(input.label)) issues.push(`${p}.label is required`);
+  if (!isNonEmptyString(input.platform)) issues.push(`${p}.platform is required`);
+  if (!isSafeUrl(input.url, { allowMailto: true, allowTel: true })) {
+    issues.push(`${p}.url "${String(input.url)}" is unsafe or invalid`);
+  }
+  if (!isOneOf(input.iconKey, ICON_KEYS)) {
+    issues.push(`${p}.iconKey "${String(input.iconKey)}" is not allowlisted`);
+  }
+  validateNonNegativeInt(input.sortOrder, `${p}.sortOrder`, issues);
+  if (typeof input.enabled !== 'boolean') issues.push(`${p}.enabled must be boolean`);
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as ProfessionalLinkItem;
 }

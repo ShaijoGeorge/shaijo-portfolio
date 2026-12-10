@@ -1209,4 +1209,544 @@ describe('publish-portfolio Edge Function handler', () => {
       unpubCertHarness.rpcCalls.some((c) => c.fn === 'unpublish_content_item'),
     ).toBe(true);
   });
+
+  // -------------------------------------------------------------------------
+  // M8.4: Profile, Site Settings, Navigation Item, Social Link, Contact Link
+  // -------------------------------------------------------------------------
+
+  it('publishes a valid profile draft and rejects an invalid one before calling the DB RPC', async () => {
+    const PROFILE_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaab001';
+    const PROFILE_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbb0001';
+
+    const validProfilePayload = {
+      displayName: 'Shaijo George',
+      professionalTitle: 'Software Engineer',
+      headline: 'Full-Stack & Systems',
+      subheadline: 'Deterministic architectures',
+      resumeSummary: 'Building distributed systems.',
+      aboutHeading: 'About me',
+      aboutParagraphs: ['I build reliable, well-tested systems.'],
+      focusAreas: [{ id: 'fa-1', area: 'Backend', detail: 'Distributed state machines' }],
+      locationLabel: 'Kochi, India',
+      cvAsset: { id: 'cv-1', label: 'CV', generatedFallback: true },
+      heroCtas: [
+        {
+          id: 'cta-1',
+          label: 'Projects',
+          destinationType: 'anchor',
+          destination: '#projects',
+          variant: 'primary',
+          enabled: true,
+        },
+      ],
+    };
+
+    const validHarness = createTestHarness({
+      itemRow: {
+        id: PROFILE_ID,
+        content_type: 'profile',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: PROFILE_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: { id: PROFILE_REV_ID, schema_version: 1, payload: validProfilePayload },
+    });
+
+    const pubRes = await validHarness.handler(
+      makeRequest({ action: 'publish', contentItemId: PROFILE_ID, expectedRevisionId: PROFILE_REV_ID }),
+    );
+    expect(pubRes.status).toBe(200);
+    expect(validHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(true);
+
+    // Invalid: missing required fields
+    const invalidHarness = createTestHarness({
+      itemRow: {
+        id: PROFILE_ID,
+        content_type: 'profile',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: PROFILE_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: PROFILE_REV_ID,
+        schema_version: 1,
+        payload: { displayName: '', professionalTitle: 'Engineer' },
+      },
+    });
+
+    const invalidRes = await invalidHarness.handler(
+      makeRequest({ action: 'publish', contentItemId: PROFILE_ID, expectedRevisionId: PROFILE_REV_ID }),
+    );
+    expect(invalidRes.status).toBe(422);
+    const invalidBody = (await invalidRes.json()) as PublishWorkflowResult;
+    expect(invalidBody.overallStatus).toBe('validation_failed');
+    expect(invalidHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+  });
+
+  it('publishes a valid site_settings draft and rejects an unsafe canonicalBaseUrl before calling the DB RPC', async () => {
+    const SETTINGS_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaab002';
+    const SETTINGS_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbb0002';
+
+    const validSettingsPayload = {
+      siteName: 'Shaijo George',
+      defaultSeoTitle: 'Shaijo George – Software Engineer',
+      defaultSeoDescription: 'Portfolio of Shaijo George, a software engineer.',
+      canonicalBaseUrl: 'https://shaijogeorge.com',
+      footerTagline: 'Built cleanly.',
+      copyrightOwner: 'Shaijo George',
+    };
+
+    const validHarness = createTestHarness({
+      itemRow: {
+        id: SETTINGS_ID,
+        content_type: 'site_settings',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SETTINGS_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: { id: SETTINGS_REV_ID, schema_version: 1, payload: validSettingsPayload },
+    });
+
+    const pubRes = await validHarness.handler(
+      makeRequest({ action: 'publish', contentItemId: SETTINGS_ID, expectedRevisionId: SETTINGS_REV_ID }),
+    );
+    expect(pubRes.status).toBe(200);
+    expect(validHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(true);
+
+    // Invalid: unsafe canonicalBaseUrl
+    const unsafeHarness = createTestHarness({
+      itemRow: {
+        id: SETTINGS_ID,
+        content_type: 'site_settings',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SETTINGS_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: SETTINGS_REV_ID,
+        schema_version: 1,
+        payload: { ...validSettingsPayload, canonicalBaseUrl: 'javascript:alert(1)' },
+      },
+    });
+
+    const unsafeRes = await unsafeHarness.handler(
+      makeRequest({ action: 'publish', contentItemId: SETTINGS_ID, expectedRevisionId: SETTINGS_REV_ID }),
+    );
+    expect(unsafeRes.status).toBe(422);
+    const unsafeBody = (await unsafeRes.json()) as PublishWorkflowResult;
+    expect(unsafeBody.overallStatus).toBe('validation_failed');
+    expect(unsafeHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+
+    // Invalid: missing required siteName
+    const missingHarness = createTestHarness({
+      itemRow: {
+        id: SETTINGS_ID,
+        content_type: 'site_settings',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SETTINGS_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: SETTINGS_REV_ID,
+        schema_version: 1,
+        payload: { ...validSettingsPayload, siteName: '' },
+      },
+    });
+
+    const missingRes = await missingHarness.handler(
+      makeRequest({ action: 'publish', contentItemId: SETTINGS_ID, expectedRevisionId: SETTINGS_REV_ID }),
+    );
+    expect(missingRes.status).toBe(422);
+    expect(missingHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+  });
+
+  it('publishes valid navigation_item drafts for all three destination types and rejects unsafe destinations', async () => {
+    const NAV_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaab003';
+    const NAV_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbb0003';
+
+    const makeNavItemRow = (revId: string) => ({
+      id: NAV_ID,
+      content_type: 'navigation_item',
+      archived_at: null,
+      draft_slug: null,
+      draft_sort_order: 1,
+      draft_is_enabled: true,
+      draft_revision_id: revId,
+      published_revision_id: null,
+      published_slug: null,
+      published_is_enabled: false,
+    });
+
+    // anchor destination
+    const anchorHarness = createTestHarness({
+      itemRow: makeNavItemRow(NAV_REV_ID),
+      revRow: {
+        id: NAV_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Projects', destinationType: 'anchor', destination: '#projects', openInNewTab: false, enabled: true },
+      },
+    });
+    expect((await anchorHarness.handler(makeRequest({ action: 'publish', contentItemId: NAV_ID, expectedRevisionId: NAV_REV_ID }))).status).toBe(200);
+
+    // internal destination
+    const internalHarness = createTestHarness({
+      itemRow: makeNavItemRow(NAV_REV_ID),
+      revRow: {
+        id: NAV_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Blog', destinationType: 'internal', destination: '/blog', openInNewTab: false, enabled: true },
+      },
+    });
+    expect((await internalHarness.handler(makeRequest({ action: 'publish', contentItemId: NAV_ID, expectedRevisionId: NAV_REV_ID }))).status).toBe(200);
+
+    // external destination
+    const externalHarness = createTestHarness({
+      itemRow: makeNavItemRow(NAV_REV_ID),
+      revRow: {
+        id: NAV_REV_ID,
+        schema_version: 1,
+        payload: { label: 'GitHub', destinationType: 'external', destination: 'https://github.com/shaijo', openInNewTab: true, enabled: true },
+      },
+    });
+    expect((await externalHarness.handler(makeRequest({ action: 'publish', contentItemId: NAV_ID, expectedRevisionId: NAV_REV_ID }))).status).toBe(200);
+
+    // unsafe destination: javascript: scheme in external type
+    const unsafeHarness = createTestHarness({
+      itemRow: makeNavItemRow(NAV_REV_ID),
+      revRow: {
+        id: NAV_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Evil', destinationType: 'external', destination: 'javascript:alert(1)', openInNewTab: false, enabled: true },
+      },
+    });
+    const unsafeRes = await unsafeHarness.handler(makeRequest({ action: 'publish', contentItemId: NAV_ID, expectedRevisionId: NAV_REV_ID }));
+    expect(unsafeRes.status).toBe(422);
+    expect(unsafeHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+
+    // mailto: rejected in navigation_item (only allowed in contact_link)
+    const mailtoHarness = createTestHarness({
+      itemRow: makeNavItemRow(NAV_REV_ID),
+      revRow: {
+        id: NAV_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Email', destinationType: 'external', destination: 'mailto:test@example.com', openInNewTab: false, enabled: true },
+      },
+    });
+    const mailtoRes = await mailtoHarness.handler(makeRequest({ action: 'publish', contentItemId: NAV_ID, expectedRevisionId: NAV_REV_ID }));
+    expect(mailtoRes.status).toBe(422);
+    expect(mailtoHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+  });
+
+  it('publishes valid social_link drafts and rejects mailto:/tel: schemes (HTTPS only)', async () => {
+    const SOCIAL_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaab004';
+    const SOCIAL_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbb0004';
+
+    const makeSocialItemRow = () => ({
+      id: SOCIAL_ID,
+      content_type: 'social_link',
+      archived_at: null,
+      draft_slug: null,
+      draft_sort_order: 0,
+      draft_is_enabled: true,
+      draft_revision_id: SOCIAL_REV_ID,
+      published_revision_id: null,
+      published_slug: null,
+      published_is_enabled: false,
+    });
+
+    // Valid HTTPS social link
+    const validHarness = createTestHarness({
+      itemRow: makeSocialItemRow(),
+      revRow: {
+        id: SOCIAL_REV_ID,
+        schema_version: 1,
+        payload: { label: 'GitHub', platform: 'GitHub', url: 'https://github.com/shaijo', iconKey: 'github', enabled: true },
+      },
+    });
+    const pubRes = await validHarness.handler(makeRequest({ action: 'publish', contentItemId: SOCIAL_ID, expectedRevisionId: SOCIAL_REV_ID }));
+    expect(pubRes.status).toBe(200);
+    expect(validHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(true);
+
+    // mailto: rejected for social_link
+    const mailtoHarness = createTestHarness({
+      itemRow: makeSocialItemRow(),
+      revRow: {
+        id: SOCIAL_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Email', platform: 'Email', url: 'mailto:test@example.com', iconKey: 'mail', enabled: true },
+      },
+    });
+    const mailtoRes = await mailtoHarness.handler(makeRequest({ action: 'publish', contentItemId: SOCIAL_ID, expectedRevisionId: SOCIAL_REV_ID }));
+    expect(mailtoRes.status).toBe(422);
+    expect(mailtoHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+
+    // tel: rejected for social_link
+    const telHarness = createTestHarness({
+      itemRow: makeSocialItemRow(),
+      revRow: {
+        id: SOCIAL_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Phone', platform: 'Phone', url: 'tel:+919876543210', iconKey: 'globe', enabled: true },
+      },
+    });
+    const telRes = await telHarness.handler(makeRequest({ action: 'publish', contentItemId: SOCIAL_ID, expectedRevisionId: SOCIAL_REV_ID }));
+    expect(telRes.status).toBe(422);
+    expect(telHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+
+    // Missing platform rejected
+    const missingHarness = createTestHarness({
+      itemRow: makeSocialItemRow(),
+      revRow: {
+        id: SOCIAL_REV_ID,
+        schema_version: 1,
+        payload: { label: 'LinkedIn', platform: '', url: 'https://linkedin.com/in/shaijo', iconKey: 'linkedin', enabled: true },
+      },
+    });
+    const missingRes = await missingHarness.handler(makeRequest({ action: 'publish', contentItemId: SOCIAL_ID, expectedRevisionId: SOCIAL_REV_ID }));
+    expect(missingRes.status).toBe(422);
+    expect(missingHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+  });
+
+  it('publishes valid contact_link drafts (HTTPS, mailto:, tel:) and rejects unsafe schemes', async () => {
+    const CONTACT_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaab005';
+    const CONTACT_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbb0005';
+
+    const makeContactItemRow = () => ({
+      id: CONTACT_ID,
+      content_type: 'contact_link',
+      archived_at: null,
+      draft_slug: null,
+      draft_sort_order: 0,
+      draft_is_enabled: true,
+      draft_revision_id: CONTACT_REV_ID,
+      published_revision_id: null,
+      published_slug: null,
+      published_is_enabled: false,
+    });
+
+    // Valid mailto: contact link
+    const mailtoHarness = createTestHarness({
+      itemRow: makeContactItemRow(),
+      revRow: {
+        id: CONTACT_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Email', platform: 'Email', url: 'mailto:shaijo@example.com', iconKey: 'mail', enabled: true },
+      },
+    });
+    const mailtoRes = await mailtoHarness.handler(makeRequest({ action: 'publish', contentItemId: CONTACT_ID, expectedRevisionId: CONTACT_REV_ID }));
+    expect(mailtoRes.status).toBe(200);
+    expect(mailtoHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(true);
+
+    // Valid tel: contact link
+    const telHarness = createTestHarness({
+      itemRow: makeContactItemRow(),
+      revRow: {
+        id: CONTACT_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Phone', platform: 'Phone', url: 'tel:+91-98765-43210', iconKey: 'globe', enabled: true },
+      },
+    });
+    const telRes = await telHarness.handler(makeRequest({ action: 'publish', contentItemId: CONTACT_ID, expectedRevisionId: CONTACT_REV_ID }));
+    expect(telRes.status).toBe(200);
+    expect(telHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(true);
+
+    // Valid HTTPS contact link
+    const httpsHarness = createTestHarness({
+      itemRow: makeContactItemRow(),
+      revRow: {
+        id: CONTACT_REV_ID,
+        schema_version: 1,
+        payload: { label: 'LinkedIn', platform: 'LinkedIn', url: 'https://linkedin.com/in/shaijo', iconKey: 'linkedin', enabled: true },
+      },
+    });
+    const httpsRes = await httpsHarness.handler(makeRequest({ action: 'publish', contentItemId: CONTACT_ID, expectedRevisionId: CONTACT_REV_ID }));
+    expect(httpsRes.status).toBe(200);
+
+    // javascript: rejected even in contact_link
+    const jsHarness = createTestHarness({
+      itemRow: makeContactItemRow(),
+      revRow: {
+        id: CONTACT_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Evil', platform: 'Evil', url: 'javascript:alert(1)', iconKey: 'mail', enabled: true },
+      },
+    });
+    const jsRes = await jsHarness.handler(makeRequest({ action: 'publish', contentItemId: CONTACT_ID, expectedRevisionId: CONTACT_REV_ID }));
+    expect(jsRes.status).toBe(422);
+    expect(jsHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+
+    // Malformed tel: (XSS payload) rejected
+    const badTelHarness = createTestHarness({
+      itemRow: makeContactItemRow(),
+      revRow: {
+        id: CONTACT_REV_ID,
+        schema_version: 1,
+        payload: { label: 'Bad', platform: 'Bad', url: 'tel:alert(1)', iconKey: 'globe', enabled: true },
+      },
+    });
+    const badTelRes = await badTelHarness.handler(makeRequest({ action: 'publish', contentItemId: CONTACT_ID, expectedRevisionId: CONTACT_REV_ID }));
+    expect(badTelRes.status).toBe(422);
+    expect(badTelHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
+  });
+
+  it('returns 404 for unsupported content types (e.g. article, section_configuration)', async () => {
+    const unsupportedHarness = createTestHarness({
+      itemRow: {
+        id: PROJECT_ID,
+        content_type: 'article',
+        archived_at: null,
+        draft_slug: 'my-article',
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: REVISION_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+    });
+    const unsupportedRes = await unsupportedHarness.handler(
+      makeRequest({ action: 'publish', contentItemId: PROJECT_ID, expectedRevisionId: REVISION_ID }),
+    );
+    expect(unsupportedRes.status).toBe(404);
+  });
+
+  it('returns 409 for a stale expectedRevisionId across all five M8.4 content types before any RPC or mutation', async () => {
+    // The stale-revision check at handler line ~782 runs before type-specific dispatch and
+    // is shared by every publishable content type. This test confirms each M8.4 type reaches
+    // that shared check and returns 409 without calling publish_content_item.
+    const CURRENT_REV = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbcc00';
+
+    const m84Types = [
+      'profile',
+      'site_settings',
+      'navigation_item',
+      'social_link',
+      'contact_link',
+    ] as const;
+
+    for (const contentType of m84Types) {
+      const itemId = `aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaacc${m84Types.indexOf(contentType).toString().padStart(2, '0')}`;
+      const staleHarness = createTestHarness({
+        itemRow: {
+          id: itemId,
+          content_type: contentType,
+          archived_at: null,
+          draft_slug: null,
+          draft_sort_order: 0,
+          draft_is_enabled: true,
+          draft_revision_id: CURRENT_REV,   // current on the server
+          published_revision_id: null,
+          published_slug: null,
+          published_is_enabled: false,
+        },
+      });
+
+      const staleRes = await staleHarness.handler(
+        makeRequest({
+          action: 'publish',
+          contentItemId: itemId,
+          expectedRevisionId: STALE_REVISION_ID,  // different — simulates stale editor
+        }),
+      );
+
+      expect(staleRes.status, `${contentType}: expected 409`).toBe(409);
+      const staleBody = (await staleRes.json()) as PublishWorkflowResult;
+      expect(staleBody.overallStatus, `${contentType}: expected conflict`).toBe('conflict');
+      expect(
+        staleHarness.rpcCalls.some((c) => c.fn === 'publish_content_item'),
+        `${contentType}: publish_content_item must not be called on stale revision`,
+      ).toBe(false);
+    }
+  });
+
+  it('reconciles snapshot including M8.4 content types when they are present in published rows', async () => {
+    const NAV_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaac001';
+    const SOCIAL_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaac002';
+    const CONTACT_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaac003';
+
+    // publishedContentRows replaces the default project rows in makePublishedRpcFixtures.
+    // We must include a project so validatePortfolioData passes (projects is required non-empty).
+    const { handler, uploads } = createTestHarness({
+      publishedContentRows: [
+        {
+          id: PROJECT_ID,
+          content_type: 'project',
+          slug: 'snapshot-engine',
+          sort_order: 0,
+          schema_version: 1,
+          payload: makeValidProjectPayload(),
+          published_at: '2026-12-10T10:00:00Z',
+        },
+        {
+          id: NAV_ID,
+          content_type: 'navigation_item',
+          slug: null,
+          sort_order: 0,
+          schema_version: 1,
+          payload: { label: 'Projects', destinationType: 'anchor', destination: '#projects', openInNewTab: false, enabled: true },
+          published_at: '2026-12-10T10:00:00Z',
+        },
+        {
+          id: SOCIAL_ID,
+          content_type: 'social_link',
+          slug: null,
+          sort_order: 0,
+          schema_version: 1,
+          payload: { label: 'GitHub', platform: 'GitHub', url: 'https://github.com/shaijo', iconKey: 'github', enabled: true },
+          published_at: '2026-12-10T10:00:00Z',
+        },
+        {
+          id: CONTACT_ID,
+          content_type: 'contact_link',
+          slug: null,
+          sort_order: 0,
+          schema_version: 1,
+          payload: { label: 'Email', platform: 'Email', url: 'mailto:shaijo@example.com', iconKey: 'mail', enabled: true },
+          published_at: '2026-12-10T10:00:00Z',
+        },
+      ],
+    });
+
+    const res = await handler(makeRequest({ action: 'reconcile' }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as PublishWorkflowResult;
+    expect(body.overallStatus).toBe('complete');
+    expect(body.stages.snapshotBuild.status).toBe('built');
+
+    // The snapshot bytes should contain the navigation/social/contact data
+    expect(uploads).toHaveLength(2);
+    const snapshotText = new TextDecoder().decode(uploads[0].bytes);
+    const snapshot = JSON.parse(snapshotText) as Record<string, unknown>;
+    expect(Array.isArray(snapshot.navigation)).toBe(true);
+    expect(Array.isArray(snapshot.socialLinks)).toBe(true);
+    expect(Array.isArray(snapshot.contactLinks)).toBe(true);
+    expect((snapshot.navigation as unknown[]).length).toBe(1);
+    expect((snapshot.socialLinks as unknown[]).length).toBe(1);
+    expect((snapshot.contactLinks as unknown[]).length).toBe(1);
+  });
 });
