@@ -2,7 +2,7 @@
 
 Private administrative web application for managing portfolio content drafts, media staging, appearance configuration, and publication workflows.
 
-> **Current Status (M6.4):** Responsive owner-only CMS shell, module navigation, and read-only overview dashboard backed by Supabase Auth + Row Level Security. **No content creation, editing, uploading, or publishing functionality is enabled in M6.4** (those workflows arrive in M7–M9).
+> **Current Status (M7.5 Complete):** Owner-only CMS workspace featuring project listing, revision history inspection, project draft editing & relationships, private draft preview, and trusted Edge Function publishing with immutable SHA-256 Storage snapshots. Remaining content editors (Experience/Skills/etc.), media uploads, and M10 production hardening arrive in M8–M10.
 
 ## Local Development & Review Services
 
@@ -12,7 +12,8 @@ Run all commands from the monorepo root (`shaijo-portfolio`):
 corepack pnpm install --frozen-lockfile
 corepack pnpm db:start         # Starts local Supabase stack (API :54321, DB :54322, Studio :54323, Mailpit :54324)
 corepack pnpm db:status        # Prints local API URL, anon key, DB URL, Studio URL, and Mailpit URL
-corepack pnpm db:reset         # Applies 0001..0007 migrations and seeds supabase/seed.sql
+corepack pnpm db:reset         # Applies 0001..0010 migrations and seeds supabase/seed.sql
+corepack pnpm exec supabase functions serve --no-verify-jwt # Serves local Edge Functions (:54321/functions/v1)
 corepack pnpm dev:portfolio    # Starts public portfolio dev server (http://localhost:5173)
 corepack pnpm dev:cms          # Starts CMS dev server on port 5174 (http://localhost:5174)
 corepack pnpm test:cms         # Runs CMS Vitest unit and integration tests

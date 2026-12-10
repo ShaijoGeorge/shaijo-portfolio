@@ -20,6 +20,7 @@ import {
   ProjectRevisionHistoryPanel,
   type ProjectRevisionsLoadState,
 } from '../components/projects/ProjectRevisionHistoryPanel';
+import { PublishWorkflowPanel } from '../components/projects/PublishWorkflowPanel';
 import { ProjectLifecycleBadges } from '../components/projects/ProjectStatusBadge';
 import { useAuth } from '../hooks/useAuth';
 import type { CmsDashboardQueryError } from '../lib/cmsQueries';
@@ -260,7 +261,7 @@ export function ProjectsPage() {
   const filtersAreActive = hasActiveProjectFilters(filters);
 
   return (
-    <CmsShell pageTitle="Projects" sectionBadge="M7.4 · Projects & Drafts">
+    <CmsShell pageTitle="Projects" sectionBadge="M7.5 · Projects & Publishing">
       <div className="space-y-6">
         {/* Module Banner */}
         <section
@@ -271,10 +272,10 @@ export function ProjectsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="inline-flex items-center gap-2 font-mono-tech text-xs uppercase tracking-[0.14em] text-viridian-light">
                 <FolderGit2 aria-hidden="true" className="h-4 w-4" />
-                Projects Registry, Drafts &amp; Preview
+                Projects Registry, Drafts &amp; Publishing
               </p>
               <span className="rounded-full border border-white/20 bg-prussian-elevated px-3 py-1 font-mono-tech text-[11px] uppercase tracking-wider text-ink-on-dark-muted">
-                M7.3–M7.4
+                M7.3–M7.5
               </span>
             </div>
 
@@ -289,7 +290,7 @@ export function ProjectsPage() {
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-on-dark-muted">
                   Create and edit project drafts, inspect immutable{' '}
                   <code className="font-mono-tech text-xs text-ink-on-dark">content_revisions</code>{' '}
-                  history, and preview drafts privately before publishing arrives in M7.5.
+                  history, preview drafts privately, and publish validated snapshot builds cleanly.
                 </p>
               </div>
 
@@ -379,6 +380,15 @@ export function ProjectsPage() {
                 detail={`${stats.draftOrHidden} draft/hidden · ${stats.archived} archived`}
               />
             </section>
+
+            {/* Workspace Snapshot Status & Reconcile Control */}
+            {client && (
+              <PublishWorkflowPanel
+                mode="workspace"
+                client={client}
+                onAuthInvalid={retryOwnerVerification}
+              />
+            )}
 
             {/* Empty Repository State */}
             {allEntries.length === 0 ? (

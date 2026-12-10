@@ -1,4 +1,4 @@
-# Portfolio Database Architecture & RPC Reference (M5.1–M7.4)
+# Portfolio Database Architecture & RPC Reference (M5.1–M7.5)
 
 This document describes the **currently implemented** PostgreSQL 17 / Supabase schema, Row Level Security (RLS), Storage buckets, RPC workflows, local seed data, and pgTAP verification suite under [supabase/](../supabase).
 
@@ -15,6 +15,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 | [0007_create_owner_and_trusted_rpcs.sql](../supabase/migrations/0007_create_owner_and_trusted_rpcs.sql) | Owner & trusted RPCs | `save_content_draft`, `unpublish_content_item`, `register_staged_media`, `update_staged_media_metadata`, `publish_content_item`, `set_content_published_visibility`, `delete_unused_media` |
 | [0008_create_portfolio_snapshots_bucket.sql](../supabase/migrations/0008_create_portfolio_snapshots_bucket.sql) | Published snapshots bucket & skill membership RPC | `portfolio-snapshots` bucket (`public = true`, 2 MiB, `application/json` only, owner-only listing, `service_role`-only writes/deletes), `get_published_skill_category_memberships()` |
 | [0009_add_save_project_draft_concurrency.sql](../supabase/migrations/0009_add_save_project_draft_concurrency.sql) | Optimistic-concurrency draft saving | `save_content_draft_checked()` owner-only wrapper verifying `p_expected_draft_revision_id` under `FOR UPDATE` before delegating to `save_content_draft` |
+| [0010_add_publish_snapshot_coordination.sql](../supabase/migrations/0010_add_publish_snapshot_coordination.sql) | Trusted publish lock & snapshot state | `public.portfolio_publish_state` singleton coordination table (owner `SELECT` RLS, zero direct writes), `acquire_snapshot_publish_lock()`, and `complete_snapshot_publish_lock()` (`service_role` only) |
 
 ## 2. Schema & Integrity Guarantees
 
@@ -34,7 +35,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 | Surface | `PUBLIC` | `anon` | `authenticated` (non-owner) | `authenticated` (owner) | `service_role` |
 |---|---|---|---|---|---|
 | `private` schema & helpers | No access | No access | `USAGE` (`is_portfolio_admin()` returns `false`) | `USAGE` (`is_portfolio_admin()` returns `true`) | `USAGE` & `EXECUTE` |
-| All 9 `public.*` base tables | No access | No access | `SELECT` granted, RLS returns `0` rows; no writes | `SELECT` permitted via RLS; **direct `INSERT`/`UPDATE`/`DELETE` revoked** | Full access |
+| `public.portfolio_publish_state` & the 9 core `public.*` tables | No access | No access | `SELECT` granted, RLS returns `0` rows; no writes | `SELECT` permitted via RLS; **direct `INSERT`/`UPDATE`/`DELETE` revoked** | Full access |
 | `storage.buckets` | No access | `0` rows | `0` rows | `SELECT` on portfolio buckets only | Full access |
 | `storage.objects` (`portfolio-staging`) | No access | `0` rows, no writes | `0` rows, no writes | `SELECT` & `INSERT` only (no browser `UPDATE`/`DELETE`) | Full access |
 | `storage.objects` (`portfolio-public`) | Public URL read (`public = true`) | Direct URL read only; `0` rows on listing, no writes | Direct URL read only; `0` rows on listing, no writes | Listing `SELECT` only; **no browser `INSERT`/`UPDATE`/`DELETE`** | Full access |
@@ -48,7 +49,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 
 ### Implemented RPCs
 
-All 13 functions pin `SET search_path = ''`, schema-qualify all objects, and revoke default `PUBLIC` execution.
+All 15 functions pin `SET search_path = ''`, schema-qualify all objects, and revoke default `PUBLIC` execution.
 
 | Function | Privilege Grant | Authorization Check | Purpose |
 |---|---|---|---|
@@ -65,6 +66,8 @@ All 13 functions pin `SET search_path = ''`, schema-qualify all objects, and rev
 | `public.publish_content_item(p_content_item_id, p_expected_revision_id, p_actor_user_id)` | **`service_role` only** | Explicit `service_role` + allowlisted actor check | Atomically updates `published_*` from validated draft, verifies media is `public`, flattens/inserts redirects, logs `content_published` |
 | `public.set_content_published_visibility(p_content_item_id, p_is_enabled, p_actor_user_id)` | **`service_role` only** | Explicit `service_role` + allowlisted actor check | Toggles `published_is_enabled` on already-published items and logs `content_published` / `content_unpublished` |
 | `public.delete_unused_media(p_media_asset_id, p_actor_user_id)` | **`service_role` only** | Explicit `service_role` + allowlisted actor check | Verifies zero `content_revision_media` references across all revisions (draft, published, historical), sets `pending_deletion`, logs `media_deletion_requested`, returns paths without deleting Storage binaries |
+| `public.acquire_snapshot_publish_lock(p_ttl_seconds)` | **`service_role` only** | Explicit `service_role` (`SECURITY DEFINER`) | Atomically claims an expiring DB-backed snapshot lock and increments monotonic `snapshot_generation` (`40001` if active lock held) |
+| `public.complete_snapshot_publish_lock(...)` | **`service_role` only** | Explicit `service_role` + `p_lock_token` check | Persists committed snapshot manifest & deploy request outcome and releases the publish lock cleanly |
 
 ## 4. Public RPC Response Contracts
 
@@ -76,8 +79,8 @@ All 13 functions pin `SET search_path = ''`, schema-qualify all objects, and rev
 
 ## 5. Security Boundaries & Deferred Milestones
 
-- **M7 Publishing Boundary (`assemblePublishedPortfolio()` + `validatePortfolioData()`):** `publish_content_item` and `set_content_published_visibility` are intentionally **not** callable by `authenticated` or `anon`. The future M7 trusted server-side publishing workflow (`service_role`) must assemble and validate the candidate published snapshot using `@shaijo-portfolio/content-schema` (`assemblePublishedPortfolio()` / `validatePortfolioData()` in [packages/content-schema](../packages/content-schema)) before invoking these functions and writing immutable JSON snapshots to `portfolio-snapshots`.
-- **M7.3+ / M8 / M9 Scope Still Pending:** CMS Project editors and preview routes (`M7.3`–`M7.4`), Edge Function publishing & Vercel deploy triggers (`M7.5`), static build snapshot consumption (`M7.6`), archival workflows using `archived_at` (`M8`), Storage byte-level promotion from `portfolio-staging` to `portfolio-public`, and physical Storage object cleanup after `delete_unused_media` (`M9`) remain deferred.
+- **M7 Publishing Boundary (`assemblePublishedPortfolio()` + `validatePortfolioData()`):** `publish_content_item`, `set_content_published_visibility`, `acquire_snapshot_publish_lock`, and `complete_snapshot_publish_lock` are intentionally **not** callable by `authenticated` or `anon`. The M7.5 `publish-portfolio` Edge Function (`service_role`) coordinates owner JWT/admin checks, candidate validation, DB publishing RPCs, `@shaijo-portfolio/content-schema` snapshot assembly/SHA-256 verification, immutable Storage upload to `snapshots/v1/portfolio-<sha256>.json`, `manifests/latest.json` update, and optional deploy hook dispatch.
+- **M7.6 / M8 / M9 Scope Still Pending:** Static build snapshot consumption (`M7.6`), archival workflows using `archived_at` (`M8`), Storage byte-level promotion from `portfolio-staging` to `portfolio-public`, and physical Storage object cleanup after `delete_unused_media` (`M9`) remain deferred.
 - **Public App Boundary:** `apps/portfolio` retains zero runtime Supabase clients, dependencies, or `VITE_SUPABASE_*` variables.
 
 ## 6. Local Seed & pgTAP Verification Workflow
@@ -97,3 +100,4 @@ Current pgTAP test suites under [supabase/tests/](../supabase/tests):
 3. `03_m5_4_rpcs_seed.sql` — function `EXECUTE` privilege matrix, public/owner/`service_role` RPC behaviour, M7 boundary checks, and seed invariants.
 4. `04_m7_2_snapshots_seed.sql` — `portfolio-snapshots` bucket configuration/RLS boundaries, `get_published_skill_category_memberships()`, and complete seed visibility checks.
 5. `05_m7_4_draft_concurrency.sql` — `save_content_draft_checked()` owner/non-owner/anon privilege checks, stale-draft conflict (`40001`), relationship preservation, and public-read isolation.
+6. `06_m7_5_publishing_snapshots.sql` — `portfolio_publish_state` RLS/direct-write protection, `acquire_snapshot_publish_lock()` / `complete_snapshot_publish_lock()` privileges, lock conflict (`40001`), monotonic generation, and token check.

@@ -5,10 +5,10 @@ Monorepo for Shaijo George's portfolio platform, containing an independent publi
 ## Overview & Status
 
 - **`apps/portfolio` (Implemented — M4 Complete):** Standalone public portfolio application featuring Hero, Selected Projects with category filters & `/projects/:slug` case studies, Experience, About, Skills, Education, Certifications, Contact, generated A4 print/PDF CV fallback, dynamic SEO metadata, and `vercel.json` SPA routing.
-- **`supabase/` (Implemented — M5 Complete):** Local Supabase CLI configuration (`supabase/config.jsonc`) with PostgreSQL 17 migrations `0001`–`0007` (content primitives, immutable revisions, relational links, slug redirects, audit log, media metadata, owner allowlist `portfolio_admins`, RLS policies, direct-write revocations, Storage buckets, and 11 public/owner/trusted RPCs), synthetic seed fixtures (`supabase/seed.sql`), and 213 pgTAP security/schema assertions.
-- **`apps/cms` (Implemented — M6 Foundation & Read-Only Dashboard):** Private owner CMS ("Portfolio Studio") featuring a browser-safe Supabase client, owner authentication and password recovery, `portfolio_admins` RLS verification, protected routing, responsive shell & module navigation, and a read-only overview dashboard. Content editing, uploads, publishing, and production deployment hardening arrive in M7–M10.
-- **`packages/` (M7.1 — Active Shared Packages):**
-  - `@shaijo-portfolio/content-schema` (`packages/content-schema`) — zero-dependency canonical TypeScript schema types, `validatePortfolioData()`, `validateProjectItem()`, `isSafeUrl()`, and optional `slugRedirects` contract.
+- **`supabase/` (Implemented — M5 + M7.2/M7.4/M7.5 Complete):** Local Supabase CLI configuration (`supabase/config.jsonc`) with PostgreSQL 17 migrations `0001`–`0010` (`portfolio-snapshots`, draft optimistic concurrency, `portfolio_publish_state` lock coordination), `publish-portfolio` Edge Function (`supabase/functions/publish-portfolio/`), synthetic seed fixtures (`supabase/seed.sql`), and pgTAP verification suites (`supabase/tests/01`–`06`).
+- **`apps/cms` (Implemented — M6 + M7.3–M7.5 Complete):** Private owner CMS ("Portfolio Studio") featuring owner authentication and password recovery, `portfolio_admins` RLS verification, read-only overview dashboard, project listing/filtering/revision inspection, project draft editor & relationships, private draft preview, and trusted Edge Function publishing/snapshot reconciliation. Remaining section editors, media upload promotion, and production hardening arrive in M8–M10.
+- **`packages/` (M7.1–M7.5 — Active Shared Packages):**
+  - `@shaijo-portfolio/content-schema` (`packages/content-schema`) — zero-dependency canonical TypeScript schema types, `validatePortfolioData()`, `validateProjectItem()`, `assemblePublishedPortfolio()`, `serializePublishedSnapshot()`, `buildSnapshotManifest()`, `isSafeUrl()`, and optional `slugRedirects` contract.
   - `@shaijo-portfolio/portfolio-ui` (`packages/portfolio-ui`) — router-independent shared project presentation components (`FeaturedProjectPlate`, `ProjectCatalogueCard`, `ProjectMedia`, `ProjectCaseStudyContent`, `EzquelaDiagram`, `ParamparaDiagram`).
 - **Backend & hosting (M7–M10):** Independent Vercel deployments for `apps/portfolio` and `apps/cms`, hosted Supabase setup, deploy-hook triggers, and M10 production hardening.
 
@@ -121,8 +121,8 @@ corepack pnpm build:portfolio-ui       # Build TypeScript output for portfolio-u
 
 corepack pnpm db:start               # Start local Supabase stack in Docker (:54321-:54324)
 corepack pnpm db:status              # Print local Supabase service URLs & keys
-corepack pnpm db:reset               # Reset local DB, apply 0001-0008 migrations & seed.sql
-corepack pnpm exec supabase test db  # Run pgTAP schema, RLS, Storage, snapshot & RPC suites (242 assertions)
+corepack pnpm db:reset               # Reset local DB, apply 0001-0010 migrations & seed.sql
+corepack pnpm exec supabase test db  # Run pgTAP schema, RLS, Storage, snapshot & RPC suites
 corepack pnpm db:stop                # Stop local Supabase Docker containers
 ```
 

@@ -14,9 +14,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { CmsShell } from '../components/layout/CmsShell';
 import { ProjectRelationshipsEditor } from '../components/projects/ProjectRelationshipsEditor';
+import { PublishWorkflowPanel } from '../components/projects/PublishWorkflowPanel';
 import { ProjectLifecycleBadges } from '../components/projects/ProjectStatusBadge';
 import { useAuth } from '../hooks/useAuth';
 import type { CmsDashboardQueryError } from '../lib/cmsQueries';
+import type { InvokePublishWorkflowOutcome } from '../lib/publishQueries';
 import {
   SUPPORTED_DIAGRAM_KEYS,
   SUPPORTED_PROJECT_CATEGORIES,
@@ -79,10 +81,16 @@ export function ProjectEditorPage() {
     return null;
   });
   const [isSaving, setIsSaving] = useState(false);
+  const [publishOutcome, setPublishOutcome] =
+    useState<InvokePublishWorkflowOutcome | null>(null);
 
   const loadRequestIdRef = useRef(0);
   const inFlightSaveRef = useRef(false);
   const authorizedUserId = status === 'authorized_owner' ? user?.id ?? null : null;
+
+  useEffect(() => {
+    setPublishOutcome(null);
+  }, [projectId]);
 
   const triggerReload = useCallback(() => {
     setSaveError(null);
@@ -257,7 +265,7 @@ export function ProjectEditorPage() {
     loadState.phase === 'ready' && loadState.projectItem?.archived_at != null;
 
   return (
-    <CmsShell pageTitle={pageTitle} sectionBadge="M7.4 · Draft Editor">
+    <CmsShell pageTitle={pageTitle} sectionBadge="M7.5 · Editor & Publishing">
       <div className="space-y-6">
         {/* Top Action & Breadcrumb Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-strong bg-prussian px-5 py-5 text-ink-on-dark shadow-[var(--shadow-plate)] drafting-grid-dark sm:px-6">
@@ -273,8 +281,8 @@ export function ProjectEditorPage() {
               {isCreateMode ? 'Create Project Draft' : 'Edit Project Draft'}
             </h1>
             <p className="mt-1 text-xs text-ink-on-dark-muted">
-              Saves create a new immutable revision and update only draft pointers. Published data
-              changes only during explicit publishing (M7.5).
+              Draft saves create immutable revisions without altering public pointers. Use Trusted
+              Publishing below to promote revisions and rebuild published snapshots.
             </p>
           </div>
 
@@ -351,7 +359,26 @@ export function ProjectEditorPage() {
 
         {/* Ready Form */}
         {loadState.phase === 'ready' && (
-          <form onSubmit={handleSaveDraft} noValidate className="space-y-6">
+          <>
+            {!isCreateMode && client && loadState.projectItem && (
+              <PublishWorkflowPanel
+                mode="project"
+                client={client}
+                projectItem={loadState.projectItem}
+                draftRevision={loadState.draftRevision}
+                publishedRevision={loadState.publishedRevision}
+                currentDraftRevisionId={expectedDraftRevisionId}
+                currentDraftRevisionNumber={currentDraftRevisionNumber}
+                isDirty={isDirty}
+                hasLegacyIssues={Boolean(loadState.legacyNotice?.hasLegacyIssues)}
+                externalOutcome={publishOutcome}
+                onOutcomeChange={setPublishOutcome}
+                onDatabaseMutated={triggerReload}
+                onAuthInvalid={retryOwnerVerification}
+              />
+            )}
+
+            <form onSubmit={handleSaveDraft} noValidate className="space-y-6">
             {/* Pointer Metadata Status Card */}
             <section
               aria-label="Draft pointer metadata"
@@ -1220,6 +1247,7 @@ export function ProjectEditorPage() {
               </div>
             </div>
           </form>
+          </>
         )}
       </div>
     </CmsShell>

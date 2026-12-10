@@ -64,6 +64,11 @@ export interface MockRpcResult {
   error: { message: string; code?: string; status?: number; details?: string } | null;
 }
 
+export interface MockFunctionInvokeResult {
+  data: unknown;
+  error: { message: string; context?: unknown } | null;
+}
+
 export interface MockSupabaseHarness {
   client: CmsSupabaseClient;
   emitAuthEvent: (event: AuthChangeEvent, session: Session | null) => void;
@@ -80,6 +85,7 @@ export interface MockSupabaseHarness {
     eq: ReturnType<typeof vi.fn>;
     limit: ReturnType<typeof vi.fn>;
     rpc: ReturnType<typeof vi.fn>;
+    functionsInvoke: ReturnType<typeof vi.fn>;
   };
 }
 
@@ -94,6 +100,10 @@ export function createMockSupabaseHarness(options?: {
     fnName: string,
     args: Record<string, unknown>,
   ) => Promise<MockRpcResult> | MockRpcResult;
+  onFunctionInvoke?: (
+    fnName: string,
+    invokeOptions?: { body?: unknown },
+  ) => Promise<MockFunctionInvokeResult> | MockFunctionInvokeResult;
 }): MockSupabaseHarness {
   let currentSession: Session | null = options?.initialSession ?? null;
   const listeners = new Set<(event: AuthChangeEvent, session: Session | null) => void>();
@@ -152,6 +162,14 @@ export function createMockSupabaseHarness(options?: {
         limit(count);
         request.limit = count;
         return execute();
+      },
+      maybeSingle: async () => {
+        request.limit = 1;
+        const result = await execute();
+        return {
+          data: result.data && result.data.length > 0 ? result.data[0] : null,
+          error: result.error,
+        };
       },
     };
 
@@ -232,6 +250,15 @@ export function createMockSupabaseHarness(options?: {
     return { data: null, error: null };
   });
 
+  const functionsInvoke = vi.fn(
+    async (fnName: string, invokeOptions?: { body?: unknown }) => {
+      if (options?.onFunctionInvoke) {
+        return await options.onFunctionInvoke(fnName, invokeOptions);
+      }
+      return { data: null, error: null };
+    },
+  );
+
   const client = {
     auth: {
       getSession,
@@ -243,6 +270,9 @@ export function createMockSupabaseHarness(options?: {
     },
     from,
     rpc,
+    functions: {
+      invoke: functionsInvoke,
+    },
   } as unknown as CmsSupabaseClient;
 
   return {
@@ -261,6 +291,7 @@ export function createMockSupabaseHarness(options?: {
       eq,
       limit,
       rpc,
+      functionsInvoke,
     },
   };
 }
