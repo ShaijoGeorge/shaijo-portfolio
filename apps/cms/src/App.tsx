@@ -7,6 +7,9 @@ import { CMS_PLACEHOLDER_MODULES } from './lib/cmsModules';
 import type { CmsSupabaseClient } from './lib/supabaseClient';
 import { AuthRecoveryPage } from './pages/AuthRecoveryPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ExperienceEditorPage } from './pages/ExperienceEditorPage';
+import { ExperiencePage } from './pages/ExperiencePage';
+import { ExperiencePreviewPage } from './pages/ExperiencePreviewPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -55,13 +58,17 @@ export function CmsRoutes() {
         <Route path="/projects/new" element={<ProjectEditorPage />} />
         <Route path="/projects/:projectId/edit" element={<ProjectEditorPage />} />
         <Route path="/projects/:projectId/preview" element={<ProjectPreviewPage />} />
+        <Route path="/experience" element={<ExperiencePage />} />
+        <Route path="/experience/new" element={<ExperienceEditorPage />} />
+        <Route path="/experience/:experienceId/edit" element={<ExperienceEditorPage />} />
+        <Route path="/experience/:experienceId/preview" element={<ExperiencePreviewPage />} />
         {CMS_PLACEHOLDER_MODULES.map((mod) => (
           <Route
             key={mod.key}
             path={mod.path}
             element={
               <ModulePlaceholderPage
-                moduleKey={mod.key as Exclude<typeof mod.key, 'dashboard' | 'projects'>}
+                moduleKey={mod.key as Exclude<typeof mod.key, 'dashboard' | 'projects' | 'experience'>}
               />
             }
           />

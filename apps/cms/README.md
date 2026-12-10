@@ -2,7 +2,7 @@
 
 Private administrative web application for managing portfolio content drafts, media staging, appearance configuration, and publication workflows.
 
-> **Current Status (M7.5 Complete):** Owner-only CMS workspace featuring project listing, revision history inspection, project draft editing & relationships, private draft preview, and trusted Edge Function publishing with immutable SHA-256 Storage snapshots. Remaining content editors (Experience/Skills/etc.), media uploads, and M10 production hardening arrive in M8–M10.
+> **Current Status (M8.1 Complete; M8.2–M10 Remaining):** Owner-only CMS workspace featuring active Project and Experience management modules (listing, filtering, immutable draft editing via `save_content_draft_checked()`, revision history, private preview using `@shaijo-portfolio/portfolio-ui`, and trusted `publish-portfolio` snapshot workflows). Remaining M8 modules (Skills, Education, Certifications, Navigation/Settings, and Archival workflows), M9 media/theme customization, and M10 hardening are still planned.
 
 ## Local Development & Review Services
 
@@ -35,7 +35,8 @@ All dashboard routes (`/`, `/projects`, `/experience`, `/skills`, `/education`, 
   - **Media Library Overview:** Totals and byte size across `public`, `staged`, `archived`, and `pending_deletion` without exposing private Storage object paths.
   - **Recent Activity (max 10):** Safe human-readable summary of recent `content_audit_events` and `content_revisions` without exposing raw JSON payloads (`event_details`, `payload`) or actor UUIDs.
   - **Session & Read Status:** Confirms active owner identity and latest query load time (without claiming external backend health checks beyond query state).
-- **Module Placeholders (`/projects`..`/settings`):** Clear read-only roadmap views documenting planned milestones (`M7`, `M8`, `M9`) and schema types in scope without fake edit/upload/publish controls.
+- **Implemented Modules (`/projects`, `/experience`):** Full draft CRUD, immutable `content_revisions` inspection, private owner-only preview (`/projects/:projectId/preview`, `/experience/:experienceId/preview`), ordering (`draft_sort_order`), and confirmation-gated trusted publishing (`publish`, `unpublish`, `set_visibility`, `reconcile`). Supported Experience fields follow canonical `ExperienceItem` rules (`roleTitle`, `company`, `employmentType`, `location`, `startDate`, `endDate`, `isCurrent`, `periodLabel`, `summary`, repeatable `highlights` and `stack`, and display ordering).
+- **Module Placeholders (`/skills`..`/settings`):** Clear read-only roadmap views documenting remaining planned milestones (`M8.2–M8.5`, `M9`) without fake edit/upload/publish controls.
 
 ## Authentication, Session Handling & Owner Authorization
 

@@ -53,7 +53,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Timeline roles, employment periods, highlights, and stack metadata.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Remaining CMS content modules using the verified M7 revision workflow).',
+    plannedSummary: 'Active in M8.1 (listing, draft editing, revision history, private preview, ordering, and trusted snapshot publishing).',
     relatedContentTypes: ['experience'],
   },
   {
@@ -134,7 +134,7 @@ export const CMS_MODULE_BY_KEY: Readonly<Record<CmsModuleKey, CmsModuleDefinitio
   >;
 
 export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODULES.filter(
-  (mod) => mod.key !== 'dashboard' && mod.key !== 'projects',
+  (mod) => mod.key !== 'dashboard' && mod.key !== 'projects' && mod.key !== 'experience',
 );
 
 export function getCmsModuleByPath(pathname: string): CmsModuleDefinition | null {

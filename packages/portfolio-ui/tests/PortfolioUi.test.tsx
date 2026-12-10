@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import './setupDom';
-import type { ProjectItem } from '@shaijo-portfolio/content-schema';
+import type { ProjectItem, PublishedPortfolioData } from '@shaijo-portfolio/content-schema';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ExperienceSection,
   EzquelaDiagram,
   FeaturedProjectPlate,
   ParamparaDiagram,
@@ -144,5 +145,56 @@ describe('@shaijo-portfolio/portfolio-ui', () => {
     const relatedLink = screen.getByRole('link', { name: /read case study/i });
     fireEvent.click(relatedLink);
     expect(onNavigateInternal).toHaveBeenCalledWith('/projects/related-system');
+  });
+
+  it('renders ExperienceSection cleanly in timeline and compact variants sorted by sortOrder', () => {
+    const sampleData = {
+      experience: [
+        {
+          id: 'exp-2',
+          roleTitle: 'Software Engineer',
+          company: 'Second Org',
+          location: 'Kochi, India',
+          isCurrent: true,
+          periodLabel: '2025 – Present',
+          summary: 'Second summary',
+          highlights: ['Implemented isolated worker'],
+          stack: ['TypeScript'],
+          sortOrder: 1,
+        },
+        {
+          id: 'exp-1',
+          roleTitle: 'Founding Engineer',
+          company: 'First Org',
+          employmentType: 'Full-time',
+          location: 'Remote',
+          isCurrent: false,
+          periodLabel: '2024 – 2025',
+          summary: 'First summary',
+          highlights: ['Led backend API design'],
+          stack: ['PHP', 'PostgreSQL'],
+          sortOrder: 0,
+        },
+      ],
+    } as unknown as PublishedPortfolioData;
+
+    const { rerender } = render(
+      <ExperienceSection
+        data={sampleData}
+        config={{ key: 'experience', enabled: true, order: 0, layoutVariant: 'timeline' }}
+      />,
+    );
+
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(['Founding Engineer', 'Software Engineer']);
+    expect(screen.getByText('Current role')).toBeInTheDocument();
+
+    rerender(
+      <ExperienceSection
+        data={sampleData}
+        config={{ key: 'experience', enabled: true, order: 0, layoutVariant: 'compact' }}
+      />,
+    );
+    expect(screen.getByText('First summary')).toBeInTheDocument();
   });
 });

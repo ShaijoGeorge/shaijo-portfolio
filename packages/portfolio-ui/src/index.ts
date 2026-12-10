@@ -5,6 +5,10 @@ export {
   ParamparaDiagram,
 } from './components/diagrams/ParamparaDiagram.tsx';
 export {
+  ExperienceSection,
+  type ExperienceSectionProps,
+} from './components/ExperienceSection.tsx';
+export {
   FeaturedProjectPlate,
   type FeaturedProjectPlateProps,
 } from './components/FeaturedProjectPlate.tsx';

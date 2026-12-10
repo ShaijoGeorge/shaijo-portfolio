@@ -11,6 +11,7 @@ import {
   SECTION_LAYOUT_VARIANTS,
   THEME_PRESETS,
   TYPOGRAPHY_PRESETS,
+  type ExperienceItem,
   type ProjectItem,
   type PublishedPortfolioData,
   type SectionConfigEntry,
@@ -596,6 +597,54 @@ export function validateProjectItem(input: unknown): ProjectItem {
   return input as ProjectItem;
 }
 
+function validateExperienceItemEntry(
+  exp: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenIds } = context;
+  if (!isRecord(exp)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(exp, EXPERIENCE_ALLOWED_KEYS, p, issues);
+  validateUniqueId(exp.id, seenIds, p, issues);
+  for (const field of ['roleTitle', 'company', 'location', 'periodLabel', 'summary'] as const) {
+    if (!isNonEmptyString(exp[field])) issues.push(`${p}.${field} is required`);
+  }
+  validateOptionalNonEmptyString(exp.employmentType, `${p}.employmentType`, issues);
+  validateOptionalDateString(exp.startDate, `${p}.startDate`, issues);
+  validateOptionalDateString(exp.endDate, `${p}.endDate`, issues);
+  if (exp.isCurrent === true && exp.endDate !== undefined) {
+    issues.push(`${p}.endDate must be omitted when isCurrent is true`);
+  }
+  if (typeof exp.isCurrent !== 'boolean') issues.push(`${p}.isCurrent must be boolean`);
+  validateStringArray(exp.highlights, `${p}.highlights`, issues, { minLength: 1 });
+  validateStringArray(exp.stack, `${p}.stack`, issues, { minLength: 1 });
+  validateNonNegativeInt(exp.sortOrder, `${p}.sortOrder`, issues);
+}
+
+export function validateExperienceItem(input: unknown): ExperienceItem {
+  const issues: string[] = [];
+  validateExperienceItemEntry(
+    input,
+    {
+      path: 'experience',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as ExperienceItem;
+}
+
 function validateSectionConfig(value: unknown, issues: string[]): void {
   if (!isRecord(value)) {
     issues.push('sectionConfiguration must be an object');
@@ -929,26 +978,11 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   } else {
     const seenExpIds = new Set<string>();
     input.experience.forEach((exp, idx) => {
-      const p = `experience[${idx}]`;
-      if (!isRecord(exp)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(exp, EXPERIENCE_ALLOWED_KEYS, p, issues);
-      validateUniqueId(exp.id, seenExpIds, p, issues);
-      for (const field of ['roleTitle', 'company', 'location', 'periodLabel', 'summary'] as const) {
-        if (!isNonEmptyString(exp[field])) issues.push(`${p}.${field} is required`);
-      }
-      validateOptionalNonEmptyString(exp.employmentType, `${p}.employmentType`, issues);
-      validateOptionalDateString(exp.startDate, `${p}.startDate`, issues);
-      validateOptionalDateString(exp.endDate, `${p}.endDate`, issues);
-      if (exp.isCurrent === true && exp.endDate !== undefined) {
-        issues.push(`${p}.endDate must be omitted when isCurrent is true`);
-      }
-      if (typeof exp.isCurrent !== 'boolean') issues.push(`${p}.isCurrent must be boolean`);
-      validateStringArray(exp.highlights, `${p}.highlights`, issues, { minLength: 1 });
-      validateStringArray(exp.stack, `${p}.stack`, issues, { minLength: 1 });
-      validateNonNegativeInt(exp.sortOrder, `${p}.sortOrder`, issues);
+      validateExperienceItemEntry(
+        exp,
+        { path: `experience[${idx}]`, seenIds: seenExpIds },
+        issues,
+      );
     });
   }
 

@@ -5,6 +5,7 @@ import {
   buildSnapshotManifest,
   computeSha256Hex,
   serializePublishedSnapshot,
+  validateExperienceItem,
   validateProjectItem,
   IMMUTABLE_SNAPSHOT_CACHE_CONTROL,
   LATEST_MANIFEST_OBJECT_PATH,
@@ -191,6 +192,8 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const DEFAULT_ALLOWED_ORIGINS = ['http://localhost:5174', 'http://127.0.0.1:5174'] as const;
 const LOCK_TTL_SECONDS = 45;
 const DEPLOY_HOOK_TIMEOUT_MS = 10000;
+const PUBLISHABLE_CONTENT_TYPES = new Set(['project', 'experience'] as const);
+type PublishableContentType = 'project' | 'experience';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -666,20 +669,26 @@ export function createPublishPortfolioHandler(
         );
       }
 
-      if (!itemRow || itemRow.content_type !== 'project') {
+      if (!itemRow || !PUBLISHABLE_CONTENT_TYPES.has(String(itemRow.content_type) as PublishableContentType)) {
         return jsonResponse(
           404,
           {
             ...result,
             stages: {
               ...result.stages,
-              database: { ok: false, status: 'failed', detail: 'Target project item was not found.' },
+              database: {
+                ok: false,
+                status: 'failed',
+                detail: 'Target publishable content item was not found.',
+              },
             },
-            message: 'Project not found.',
+            message: 'Publishable content item not found.',
           },
           corsHeaders,
         );
       }
+
+      const targetContentType = itemRow.content_type as PublishableContentType;
 
       if (itemRow.archived_at !== null) {
         return jsonResponse(
@@ -692,11 +701,11 @@ export function createPublishPortfolioHandler(
               database: {
                 ok: false,
                 status: 'failed',
-                detail: 'Archived projects cannot be published or toggled.',
+                detail: `Archived ${targetContentType} items cannot be published or toggled.`,
               },
             },
-            message: 'Archived project rejected.',
-            issues: ['Archived projects cannot be modified by publishing workflows.'],
+            message: `Archived ${targetContentType} item rejected.`,
+            issues: ['Archived items cannot be modified by publishing workflows.'],
           },
           corsHeaders,
         );
@@ -776,13 +785,23 @@ export function createPublishPortfolioHandler(
           const cleanPayload = Object.fromEntries(
             Object.entries(rawPayload).filter(([, value]) => value !== null && value !== undefined),
           );
-          validateProjectItem({
-            ...cleanPayload,
-            id: String(itemRow.id),
-            slug: String(itemRow.draft_slug ?? ''),
-            sortOrder:
-              typeof itemRow.draft_sort_order === 'number' ? itemRow.draft_sort_order : -1,
-          });
+          const sortOrderValue =
+            typeof itemRow.draft_sort_order === 'number' ? itemRow.draft_sort_order : -1;
+
+          if (targetContentType === 'project') {
+            validateProjectItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              slug: String(itemRow.draft_slug ?? ''),
+              sortOrder: sortOrderValue,
+            });
+          } else {
+            validateExperienceItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          }
         } catch (err) {
           const issues = extractIssues(err);
           return jsonResponse(
@@ -795,7 +814,7 @@ export function createPublishPortfolioHandler(
                 database: {
                   ok: false,
                   status: 'failed',
-                  detail: 'Draft failed canonical @shaijo-portfolio/content-schema project validation.',
+                  detail: `Draft failed canonical @shaijo-portfolio/content-schema ${targetContentType} validation.`,
                 },
               },
               message: 'Draft failed validation before publishing.',
@@ -821,62 +840,64 @@ export function createPublishPortfolioHandler(
                 database: {
                   ok: false,
                   status: 'failed',
-                  detail: 'Project has not been published yet; visibility toggle requires an active published revision.',
+                  detail: `${targetContentType} item has not been published yet; visibility toggle requires an active published revision.`,
                 },
               },
-              message: 'Cannot change public visibility for an unpublished project.',
-              issues: ['Publish the project first before changing public visibility.'],
+              message: `Cannot change public visibility for an unpublished ${targetContentType} item.`,
+              issues: ['Publish a draft revision first before changing public visibility.'],
             },
             corsHeaders,
           );
         }
 
-        const { data: pubProjectsData, error: pubProjectsErr } = await serviceClient.rpc(
-          'get_published_content',
-          { p_content_type: 'project' },
-        );
-        if (pubProjectsErr) {
-          return jsonResponse(
-            500,
-            {
-              ...result,
-              stages: {
-                ...result.stages,
-                database: {
-                  ok: false,
-                  status: 'failed',
-                  detail: 'Unable to check remaining published projects count.',
-                },
-              },
-              message: 'Pre-flight check failed.',
-            },
-            corsHeaders,
+        if (targetContentType === 'project') {
+          const { data: pubProjectsData, error: pubProjectsErr } = await serviceClient.rpc(
+            'get_published_content',
+            { p_content_type: 'project' },
           );
-        }
+          if (pubProjectsErr) {
+            return jsonResponse(
+              500,
+              {
+                ...result,
+                stages: {
+                  ...result.stages,
+                  database: {
+                    ok: false,
+                    status: 'failed',
+                    detail: 'Unable to check remaining published projects count.',
+                  },
+                },
+                message: 'Pre-flight check failed.',
+              },
+              corsHeaders,
+            );
+          }
 
-        const remainingProjects = rowsArray<PublishedContentRpcRow>(pubProjectsData).filter(
-          (row) => row.id !== reqPayload.contentItemId,
-        );
-        if (remainingProjects.length === 0) {
-          return jsonResponse(
-            422,
-            {
-              ...result,
-              overallStatus: 'validation_failed',
-              stages: {
-                ...result.stages,
-                database: {
-                  ok: false,
-                  status: 'failed',
-                  detail:
-                    'At least one publicly visible project must remain published to keep the snapshot valid.',
-                },
-              },
-              message: 'Cannot remove the last publicly visible project.',
-              issues: ['Published portfolio snapshots require at least one visible project.'],
-            },
-            corsHeaders,
+          const remainingProjects = rowsArray<PublishedContentRpcRow>(pubProjectsData).filter(
+            (row) => row.id !== reqPayload.contentItemId,
           );
+          if (remainingProjects.length === 0) {
+            return jsonResponse(
+              422,
+              {
+                ...result,
+                overallStatus: 'validation_failed',
+                stages: {
+                  ...result.stages,
+                  database: {
+                    ok: false,
+                    status: 'failed',
+                    detail:
+                      'At least one publicly visible project must remain published to keep the snapshot valid.',
+                  },
+                },
+                message: 'Cannot remove the last publicly visible project.',
+                issues: ['Published portfolio snapshots require at least one visible project.'],
+              },
+              corsHeaders,
+            );
+          }
         }
       }
     }

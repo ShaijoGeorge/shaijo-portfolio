@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mockPortfolioData } from '../../../apps/portfolio/src/data/mockPortfolio';
-import type { ArticleItem, ProjectItem, PublishedPortfolioData } from '../src/types';
+import type { ArticleItem, ExperienceItem, ProjectItem, PublishedPortfolioData } from '../src/types';
 import {
   getOrderedEnabledSections,
   isSafeUrl,
   PortfolioValidationError,
+  validateExperienceItem,
   validatePortfolioData,
   validateProjectItem,
 } from '../src/validate';
@@ -422,5 +423,25 @@ describe('validateProjectItem', () => {
     invalidProject.slug = 'Invalid Slug';
     invalidProject.extraKey = 'nope';
     expect(() => validateProjectItem(invalidProject)).toThrowError(PortfolioValidationError);
+  });
+});
+
+describe('validateExperienceItem', () => {
+  it('validates a standalone experience record and rejects current-role endDate or extra keys', () => {
+    const validExp: ExperienceItem = structuredClone(mockPortfolioData.experience[0]);
+    expect(validateExperienceItem(validExp)).toEqual(validExp);
+
+    const badCurrent = {
+      ...structuredClone(validExp),
+      isCurrent: true,
+      endDate: '2026-10',
+    };
+    expect(() => validateExperienceItem(badCurrent)).toThrowError(/endDate must be omitted/i);
+
+    const extraKeyExp = {
+      ...structuredClone(validExp),
+      secretSalary: '100',
+    };
+    expect(() => validateExperienceItem(extraKeyExp)).toThrowError(PortfolioValidationError);
   });
 });

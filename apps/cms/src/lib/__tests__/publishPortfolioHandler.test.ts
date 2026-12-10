@@ -625,4 +625,90 @@ describe('publish-portfolio Edge Function handler', () => {
     expect(completeCall?.args?.p_manifest_updated).toBe(false);
     expect(await computeSha256Hex(new Uint8Array([1, 2, 3]))).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it('publishes, validates, toggles visibility, and unpublishes Experience content types without breaking empty-array semantics', async () => {
+    const EXP_ID = '55555555-5555-4555-a555-555555555555';
+    const validExpPayload = {
+      roleTitle: 'Software Engineer',
+      company: 'COFSO Technologies',
+      employmentType: 'Full-time',
+      location: 'Kochi, India',
+      startDate: '2024-09',
+      endDate: '2026-10',
+      isCurrent: false,
+      periodLabel: 'September 2024 – October 2026',
+      summary: 'Owned backend modules.',
+      highlights: ['Implemented tenant filtering.'],
+      stack: ['PHP', 'PostgreSQL'],
+    };
+
+    const expPublishHarness = createTestHarness({
+      itemRow: {
+        id: EXP_ID,
+        content_type: 'experience',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: REVISION_ID,
+        published_revision_id: REVISION_ID,
+        published_slug: null,
+        published_is_enabled: true,
+      },
+      revRow: {
+        id: REVISION_ID,
+        schema_version: 1,
+        payload: validExpPayload,
+      },
+    });
+
+    const pubRes = await expPublishHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: EXP_ID,
+        expectedRevisionId: REVISION_ID,
+      }),
+    );
+    expect(pubRes.status).toBe(200);
+
+    // Invalid Experience draft (isCurrent: true + endDate present) must fail 422 before DB mutation
+    const badExpHarness = createTestHarness({
+      itemRow: {
+        id: EXP_ID,
+        content_type: 'experience',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: REVISION_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: REVISION_ID,
+        schema_version: 1,
+        payload: { ...validExpPayload, isCurrent: true },
+      },
+    });
+
+    const badRes = await badExpHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: EXP_ID,
+        expectedRevisionId: REVISION_ID,
+      }),
+    );
+    expect(badRes.status).toBe(422);
+    expect(badExpHarness.rpcCalls).toHaveLength(0);
+
+    // Unpublishing or hiding the sole Experience entry is valid (experience: [] passes schema)
+    const unpubExp = await expPublishHarness.handler(
+      makeRequest({
+        action: 'unpublish',
+        contentItemId: EXP_ID,
+      }),
+    );
+    expect(unpubExp.status).toBe(200);
+  });
 });
