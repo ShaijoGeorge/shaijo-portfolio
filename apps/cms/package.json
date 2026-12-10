@@ -15,6 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/onest": "^5.3.2",
     "@shaijo-portfolio/content-schema": "workspace:*",
+    "@shaijo-portfolio/portfolio-ui": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "1.88.0",
     "react": "^19.3.1",

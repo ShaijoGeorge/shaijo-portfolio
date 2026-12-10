@@ -43,7 +43,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Case studies, featured engineering plates, slugs, and draft/published revisions.',
     plannedMilestone: 'M7',
-    plannedSummary: 'Active in M7.3 (listing, search, filtering, sorting, and read-only revision history); editing and publishing arrive in M7.4–M7.5.',
+    plannedSummary: 'Active in M7.3–M7.4 (listing, revision history, draft creation/editing, relationships, and private draft preview); publishing arrives in M7.5.',
     relatedContentTypes: ['project'],
   },
   {

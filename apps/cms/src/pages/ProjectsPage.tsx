@@ -2,15 +2,19 @@ import { PROJECT_CATEGORIES } from '@shaijo-portfolio/content-schema';
 import {
   AlertTriangle,
   ArrowUpDown,
+  Edit3,
+  Eye,
   FolderGit2,
   History,
   Loader2,
+  Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Star,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { CmsShell } from '../components/layout/CmsShell';
 import {
   ProjectRevisionHistoryPanel,
@@ -256,7 +260,7 @@ export function ProjectsPage() {
   const filtersAreActive = hasActiveProjectFilters(filters);
 
   return (
-    <CmsShell pageTitle="Projects" sectionBadge="M7.3 · Read-Only">
+    <CmsShell pageTitle="Projects" sectionBadge="M7.4 · Projects & Drafts">
       <div className="space-y-6">
         {/* Module Banner */}
         <section
@@ -267,24 +271,36 @@ export function ProjectsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="inline-flex items-center gap-2 font-mono-tech text-xs uppercase tracking-[0.14em] text-viridian-light">
                 <FolderGit2 aria-hidden="true" className="h-4 w-4" />
-                Projects Registry &amp; Revision Audit
+                Projects Registry, Drafts &amp; Preview
               </p>
               <span className="rounded-full border border-white/20 bg-prussian-elevated px-3 py-1 font-mono-tech text-[11px] uppercase tracking-wider text-ink-on-dark-muted">
-                Read-only · M7.3
+                M7.3–M7.4
               </span>
             </div>
 
-            <h1
-              id="cms-projects-heading"
-              className="mt-2 font-display text-2xl font-bold sm:text-3xl"
-            >
-              Projects
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-on-dark-muted">
-              Search, filter, and inspect portfolio project entries alongside their immutable{' '}
-              <code className="font-mono-tech text-xs text-ink-on-dark">content_revisions</code>{' '}
-              history. Draft editing, preview, and publishing controls arrive in M7.4–M7.5.
-            </p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h1
+                  id="cms-projects-heading"
+                  className="font-display text-2xl font-bold sm:text-3xl"
+                >
+                  Projects
+                </h1>
+                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-on-dark-muted">
+                  Create and edit project drafts, inspect immutable{' '}
+                  <code className="font-mono-tech text-xs text-ink-on-dark">content_revisions</code>{' '}
+                  history, and preview drafts privately before publishing arrives in M7.5.
+                </p>
+              </div>
+
+              <Link
+                to="/projects/new"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-accent-hover motion-reduce:transition-none"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                New Project Draft
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -670,19 +686,37 @@ export function ProjectsPage() {
                                 </td>
 
                                 <td className="px-5 py-4 align-top text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleInspectProject(entry)}
-                                    aria-expanded={isSelected}
-                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${
-                                      isSelected
-                                        ? 'border-accent bg-accent text-white'
-                                        : 'border-border-strong bg-paper text-ink-primary hover:bg-stone'
-                                    }`}
-                                  >
-                                    <History aria-hidden="true" className="h-3.5 w-3.5" />
-                                    Inspect revisions
-                                  </button>
+                                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                    <Link
+                                      to={`/projects/${entry.item.id}/edit`}
+                                      aria-label={`Edit draft for ${entry.displayTitle}`}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-primary no-underline hover:bg-stone"
+                                    >
+                                      <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
+                                      Edit
+                                    </Link>
+                                    <Link
+                                      to={`/projects/${entry.item.id}/preview`}
+                                      aria-label={`Preview draft for ${entry.displayTitle}`}
+                                      className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-primary no-underline hover:bg-stone"
+                                    >
+                                      <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                                      Preview
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleInspectProject(entry)}
+                                      aria-expanded={isSelected}
+                                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${
+                                        isSelected
+                                          ? 'border-accent bg-accent text-white'
+                                          : 'border-border-strong bg-paper text-ink-primary hover:bg-stone'
+                                      }`}
+                                    >
+                                      <History aria-hidden="true" className="h-3.5 w-3.5" />
+                                      Inspect revisions
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -732,23 +766,39 @@ export function ProjectsPage() {
                               </span>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 pt-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                               <span className="text-xs text-ink-tertiary">
                                 {formatActivityTimestamp(entry.lastModifiedAt)}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => handleInspectProject(entry)}
-                                aria-expanded={isSelected}
-                                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                                  isSelected
-                                    ? 'border-accent bg-accent text-white'
-                                    : 'border-border-strong bg-paper text-ink-primary'
-                                }`}
-                              >
-                                <History aria-hidden="true" className="h-3.5 w-3.5" />
-                                Inspect revisions
-                              </button>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Link
+                                  to={`/projects/${entry.item.id}/edit`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-primary no-underline"
+                                >
+                                  <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
+                                  Edit
+                                </Link>
+                                <Link
+                                  to={`/projects/${entry.item.id}/preview`}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink-primary no-underline"
+                                >
+                                  <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+                                  Preview
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => handleInspectProject(entry)}
+                                  aria-expanded={isSelected}
+                                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                                    isSelected
+                                      ? 'border-accent bg-accent text-white'
+                                      : 'border-border-strong bg-paper text-ink-primary'
+                                  }`}
+                                >
+                                  <History aria-hidden="true" className="h-3.5 w-3.5" />
+                                  Inspect revisions
+                                </button>
+                              </div>
                             </div>
                           </li>
                         );

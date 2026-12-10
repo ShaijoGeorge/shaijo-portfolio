@@ -203,6 +203,9 @@ importers:
       '@shaijo-portfolio/content-schema':
         specifier: workspace:*
         version: link:../../packages/content-schema
+      '@shaijo-portfolio/portfolio-ui':
+        specifier: workspace:*
+        version: link:../../packages/portfolio-ui
       '@supabase/supabase-js':
         specifier: ^2.120.0
         version: 2.120.0

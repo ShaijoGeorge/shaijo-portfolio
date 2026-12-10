@@ -59,6 +59,11 @@ export interface MockTableQueryResult {
   count?: number | null;
 }
 
+export interface MockRpcResult {
+  data: unknown;
+  error: { message: string; code?: string; status?: number; details?: string } | null;
+}
+
 export interface MockSupabaseHarness {
   client: CmsSupabaseClient;
   emitAuthEvent: (event: AuthChangeEvent, session: Session | null) => void;
@@ -74,6 +79,7 @@ export interface MockSupabaseHarness {
     select: ReturnType<typeof vi.fn>;
     eq: ReturnType<typeof vi.fn>;
     limit: ReturnType<typeof vi.fn>;
+    rpc: ReturnType<typeof vi.fn>;
   };
 }
 
@@ -84,6 +90,10 @@ export function createMockSupabaseHarness(options?: {
   onTableQuery?: (
     request: MockTableQueryRequest,
   ) => Promise<MockTableQueryResult> | MockTableQueryResult;
+  onRpc?: (
+    fnName: string,
+    args: Record<string, unknown>,
+  ) => Promise<MockRpcResult> | MockRpcResult;
 }): MockSupabaseHarness {
   let currentSession: Session | null = options?.initialSession ?? null;
   const listeners = new Set<(event: AuthChangeEvent, session: Session | null) => void>();
@@ -215,6 +225,13 @@ export function createMockSupabaseHarness(options?: {
     error: null,
   }));
 
+  const rpc = vi.fn(async (fnName: string, args: Record<string, unknown> = {}) => {
+    if (options?.onRpc) {
+      return await options.onRpc(fnName, args);
+    }
+    return { data: null, error: null };
+  });
+
   const client = {
     auth: {
       getSession,
@@ -225,6 +242,7 @@ export function createMockSupabaseHarness(options?: {
       updateUser,
     },
     from,
+    rpc,
   } as unknown as CmsSupabaseClient;
 
   return {
@@ -242,6 +260,7 @@ export function createMockSupabaseHarness(options?: {
       select,
       eq,
       limit,
+      rpc,
     },
   };
 }

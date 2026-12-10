@@ -3,7 +3,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Edit3,
   ExternalLink,
+  Eye,
   GitCompare,
   History,
   Loader2,
@@ -11,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import type { CmsDashboardQueryError } from '../../lib/cmsQueries';
 import {
   buildDraftVsPublishedComparison,
@@ -143,15 +146,31 @@ export function ProjectRevisionHistoryPanel({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close revision history"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/25 bg-prussian-elevated px-3 py-1.5 text-xs font-semibold text-ink-on-dark transition-colors hover:bg-white/10 motion-reduce:transition-none"
-          >
-            <X aria-hidden="true" className="h-3.5 w-3.5" />
-            Close history
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to={`/projects/${project.item.id}/edit`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white no-underline hover:bg-accent-hover"
+            >
+              <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
+              Edit draft
+            </Link>
+            <Link
+              to={`/projects/${project.item.id}/preview`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-prussian-elevated px-3 py-1.5 text-xs font-semibold text-ink-on-dark no-underline hover:bg-white/10"
+            >
+              <Eye aria-hidden="true" className="h-3.5 w-3.5 text-viridian-light" />
+              Preview
+            </Link>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close revision history"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/25 bg-prussian-elevated px-3 py-1.5 text-xs font-semibold text-ink-on-dark transition-colors hover:bg-white/10 motion-reduce:transition-none"
+            >
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
+              Close history
+            </button>
+          </div>
         </div>
 
         <div className="mt-3">

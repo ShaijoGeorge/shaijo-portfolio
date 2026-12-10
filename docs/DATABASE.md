@@ -1,4 +1,4 @@
-# Portfolio Database Architecture & RPC Reference (M5.1–M7.2)
+# Portfolio Database Architecture & RPC Reference (M5.1–M7.4)
 
 This document describes the **currently implemented** PostgreSQL 17 / Supabase schema, Row Level Security (RLS), Storage buckets, RPC workflows, local seed data, and pgTAP verification suite under [supabase/](../supabase).
 
@@ -14,6 +14,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 | [0006_create_public_read_rpcs.sql](../supabase/migrations/0006_create_public_read_rpcs.sql) | Public read RPCs | `get_published_content`, `get_published_project_skills`, `get_published_content_media`, `get_published_slug_redirects` |
 | [0007_create_owner_and_trusted_rpcs.sql](../supabase/migrations/0007_create_owner_and_trusted_rpcs.sql) | Owner & trusted RPCs | `save_content_draft`, `unpublish_content_item`, `register_staged_media`, `update_staged_media_metadata`, `publish_content_item`, `set_content_published_visibility`, `delete_unused_media` |
 | [0008_create_portfolio_snapshots_bucket.sql](../supabase/migrations/0008_create_portfolio_snapshots_bucket.sql) | Published snapshots bucket & skill membership RPC | `portfolio-snapshots` bucket (`public = true`, 2 MiB, `application/json` only, owner-only listing, `service_role`-only writes/deletes), `get_published_skill_category_memberships()` |
+| [0009_add_save_project_draft_concurrency.sql](../supabase/migrations/0009_add_save_project_draft_concurrency.sql) | Optimistic-concurrency draft saving | `save_content_draft_checked()` owner-only wrapper verifying `p_expected_draft_revision_id` under `FOR UPDATE` before delegating to `save_content_draft` |
 
 ## 2. Schema & Integrity Guarantees
 
@@ -47,7 +48,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 
 ### Implemented RPCs
 
-All 12 functions pin `SET search_path = ''`, schema-qualify all objects, and revoke default `PUBLIC` execution.
+All 13 functions pin `SET search_path = ''`, schema-qualify all objects, and revoke default `PUBLIC` execution.
 
 | Function | Privilege Grant | Authorization Check | Purpose |
 |---|---|---|---|
@@ -57,6 +58,7 @@ All 12 functions pin `SET search_path = ''`, schema-qualify all objects, and rev
 | `public.get_published_content_media()` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns `'public'` media metadata (with `COALESCE(alt_text_override, default_alt_text)`) linked to published revisions; omits `staging_object_path` |
 | `public.get_published_slug_redirects()` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns active published redirects pointing to enabled items' current `published_slug` |
 | `public.save_content_draft(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Creates/updates item draft metadata and appends a new immutable revision (+ optional skill/media links); never alters `published_*` |
+| `public.save_content_draft_checked(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Enforces optimistic concurrency (`p_expected_draft_revision_id`) under `FOR UPDATE` (`40001` on stale conflict) before delegating to `save_content_draft(...)` |
 | `public.unpublish_content_item(p_content_item_id uuid)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Clears `published_revision_id`, `published_slug`, `published_is_enabled`, and `published_at`; preserves drafts/history and logs `content_unpublished` |
 | `public.register_staged_media(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Registers newly uploaded `portfolio-staging` object metadata strictly in `staged` status |
 | `public.update_staged_media_metadata(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Updates `default_alt_text`, `caption`, and optional `original_filename` for `staged` assets only |
@@ -94,3 +96,4 @@ Current pgTAP test suites under [supabase/tests/](../supabase/tests):
 2. `02_m5_3_security_storage.sql` — `private.is_portfolio_admin()`, RLS isolation, direct-write revocations, Storage buckets and object policies.
 3. `03_m5_4_rpcs_seed.sql` — function `EXECUTE` privilege matrix, public/owner/`service_role` RPC behaviour, M7 boundary checks, and seed invariants.
 4. `04_m7_2_snapshots_seed.sql` — `portfolio-snapshots` bucket configuration/RLS boundaries, `get_published_skill_category_memberships()`, and complete seed visibility checks.
+5. `05_m7_4_draft_concurrency.sql` — `save_content_draft_checked()` owner/non-owner/anon privilege checks, stale-draft conflict (`40001`), relationship preservation, and public-read isolation.
