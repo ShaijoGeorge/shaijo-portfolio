@@ -1,5 +1,6 @@
--- Synthetic local development and testing seed data (M5.4).
--- Contains fictional test identities (.test) and synthetic content only.
+-- Local development & test seed data (M5.4 + M7.2).
+-- Contains synthetic local Auth test accounts (.test), full portfolio baseline derived from mockPortfolio.ts,
+-- and draft/disabled/archived negative test fixtures.
 -- Safe to run repeatedly; excluded from production migrations.
 
 BEGIN;
@@ -8,450 +9,358 @@ BEGIN;
 -- LOCAL DEVELOPMENT ONLY: synthetic .test accounts and password hashes for local Supabase Auth testing.
 -- Never reuse these synthetic credentials or seed rows in hosted staging or production projects.
 INSERT INTO auth.users (
-  id,
-  instance_id,
-  aud,
-  role,
-  email,
-  encrypted_password,
-  email_confirmed_at,
-  confirmation_token,
-  recovery_token,
-  email_change_token_new,
-  email_change,
-  email_change_token_current,
-  reauthentication_token,
-  raw_app_meta_data,
-  raw_user_meta_data,
-  is_sso_user,
-  is_anonymous,
-  created_at,
-  updated_at
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change,
+  email_change_token_current, reauthentication_token, raw_app_meta_data,
+  raw_user_meta_data, is_sso_user, is_anonymous, created_at, updated_at
 )
 VALUES
-  (
-    '00000000-0000-4000-a000-000000000001',
-    '00000000-0000-0000-0000-000000000000',
-    'authenticated',
-    'authenticated',
-    'owner.dev@portfolio.test',
-    extensions.crypt('LocalDevCms!2026', extensions.gen_salt('bf')),
-    pg_catalog.now(),
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '{"provider":"email","providers":["email"]}'::jsonb,
-    '{"display_name":"Synthetic Dev Owner"}'::jsonb,
-    false,
-    false,
-    pg_catalog.now(),
-    pg_catalog.now()
-  ),
-  (
-    '00000000-0000-4000-a000-000000000002',
-    '00000000-0000-0000-0000-000000000000',
-    'authenticated',
-    'authenticated',
-    'nonowner.dev@portfolio.test',
-    extensions.crypt('LocalDevCms!2026', extensions.gen_salt('bf')),
-    pg_catalog.now(),
-    '',
-    '',
-    '',
-    '',
-    '',
-    '',
-    '{"provider":"email","providers":["email"]}'::jsonb,
-    '{"display_name":"Synthetic Non-Owner"}'::jsonb,
-    false,
-    false,
-    pg_catalog.now(),
-    pg_catalog.now()
-  )
+  ('00000000-0000-4000-a000-000000000001', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'owner.dev@portfolio.test', extensions.crypt('LocalDevCms!2026', extensions.gen_salt('bf')), pg_catalog.now(), '', '', '', '', '', '', '{"provider":"email","providers":["email"]}'::jsonb, '{"display_name":"Synthetic Dev Owner"}'::jsonb, false, false, pg_catalog.now(), pg_catalog.now()),
+  ('00000000-0000-4000-a000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'nonowner.dev@portfolio.test', extensions.crypt('LocalDevCms!2026', extensions.gen_salt('bf')), pg_catalog.now(), '', '', '', '', '', '', '{"provider":"email","providers":["email"]}'::jsonb, '{"display_name":"Synthetic Non-Owner"}'::jsonb, false, false, pg_catalog.now(), pg_catalog.now())
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO auth.identities (
-  id,
-  user_id,
-  provider_id,
-  identity_data,
-  provider,
-  last_sign_in_at,
-  created_at,
-  updated_at
-)
+INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
 VALUES
-  (
-    '00000000-0000-4000-b000-000000000001',
-    '00000000-0000-4000-a000-000000000001',
-    '00000000-0000-4000-a000-000000000001',
-    pg_catalog.jsonb_build_object(
-      'sub', '00000000-0000-4000-a000-000000000001',
-      'email', 'owner.dev@portfolio.test',
-      'email_verified', true,
-      'phone_verified', false
-    ),
-    'email',
-    pg_catalog.now(),
-    pg_catalog.now(),
-    pg_catalog.now()
-  ),
-  (
-    '00000000-0000-4000-b000-000000000002',
-    '00000000-0000-4000-a000-000000000002',
-    '00000000-0000-4000-a000-000000000002',
-    pg_catalog.jsonb_build_object(
-      'sub', '00000000-0000-4000-a000-000000000002',
-      'email', 'nonowner.dev@portfolio.test',
-      'email_verified', true,
-      'phone_verified', false
-    ),
-    'email',
-    pg_catalog.now(),
-    pg_catalog.now(),
-    pg_catalog.now()
-  )
+  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001', pg_catalog.jsonb_build_object('sub', '00000000-0000-4000-a000-000000000001', 'email', 'owner.dev@portfolio.test', 'email_verified', true, 'phone_verified', false), 'email', pg_catalog.now(), pg_catalog.now(), pg_catalog.now()),
+  ('00000000-0000-4000-b000-000000000002', '00000000-0000-4000-a000-000000000002', '00000000-0000-4000-a000-000000000002', pg_catalog.jsonb_build_object('sub', '00000000-0000-4000-a000-000000000002', 'email', 'nonowner.dev@portfolio.test', 'email_verified', true, 'phone_verified', false), 'email', pg_catalog.now(), pg_catalog.now(), pg_catalog.now())
 ON CONFLICT (provider_id, provider) DO NOTHING;
 
 INSERT INTO public.portfolio_admins (user_id, created_by)
-VALUES (
-  '00000000-0000-4000-a000-000000000001',
-  '00000000-0000-4000-a000-000000000001'
-)
+VALUES ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001')
 ON CONFLICT (user_id) DO NOTHING;
 
 -- 2. Base content items (draft & published pointers linked after revisions exist)
 INSERT INTO public.content_items (
-  id,
-  content_type,
-  draft_slug,
-  draft_sort_order,
-  published_sort_order,
-  draft_is_enabled,
-  published_is_enabled,
-  archived_at,
-  created_by,
-  updated_by
+  id, content_type, draft_slug, draft_sort_order, published_sort_order,
+  draft_is_enabled, published_is_enabled, archived_at, created_by, updated_by
 )
 VALUES
   ('d0000000-0000-4000-8000-000000000001', 'profile', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
   ('d0000000-0000-4000-8000-000000000002', 'site_settings', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
   ('d0000000-0000-4000-8000-000000000003', 'section_configuration', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000010', 'project', 'synthetic-telemetry-pipeline-draft', 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000011', 'project', 'unpublished-draft-project', 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000012', 'project', 'hidden-published-project', 3, 3, false, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000013', 'project', 'archived-legacy-project', 4, 4, false, false, pg_catalog.now(), '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000020', 'skill_category', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000021', 'skill', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
-  ('d0000000-0000-4000-8000-000000000022', 'skill', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001')
+  ('d0000000-0000-4000-8000-000000000010', 'project', 'simplifythem-draft', 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000014', 'project', 'verso', 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000015', 'project', 'ezquela', 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000016', 'project', 'parampara', 3, 3, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000017', 'project', 'jocaptcha', 4, 4, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000018', 'project', 'letscooktogether', 5, 5, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000011', 'project', 'unpublished-draft-project', 10, 10, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000012', 'project', 'hidden-published-project', 11, 11, false, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000013', 'project', 'archived-legacy-project', 12, 12, false, false, pg_catalog.now(), '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000023', 'skill_category', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000100', 'skill', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000101', 'skill', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000102', 'skill', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000103', 'skill', NULL, 3, 3, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000104', 'skill', NULL, 4, 4, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000105', 'skill', NULL, 5, 5, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000106', 'skill', NULL, 6, 6, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000107', 'skill', NULL, 7, 7, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000108', 'skill', NULL, 8, 8, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000109', 'skill', NULL, 9, 9, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000110', 'skill', NULL, 10, 10, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000111', 'skill', NULL, 11, 11, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000112', 'skill', NULL, 12, 12, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000113', 'skill', NULL, 13, 13, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000024', 'skill_category', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000114', 'skill', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000115', 'skill', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000116', 'skill', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000117', 'skill', NULL, 3, 3, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000118', 'skill', NULL, 4, 4, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000119', 'skill', NULL, 5, 5, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000120', 'skill', NULL, 6, 6, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000121', 'skill', NULL, 7, 7, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000122', 'skill', NULL, 8, 8, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000123', 'skill', NULL, 9, 9, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000124', 'skill', NULL, 10, 10, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000020', 'skill_category', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000021', 'skill', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000125', 'skill', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000126', 'skill', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000127', 'skill', NULL, 3, 3, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000128', 'skill', NULL, 4, 4, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000129', 'skill', NULL, 5, 5, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000130', 'skill', NULL, 6, 6, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000131', 'skill', NULL, 7, 7, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000132', 'skill', NULL, 8, 8, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000133', 'skill', NULL, 9, 9, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000134', 'skill', NULL, 10, 10, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000135', 'skill', NULL, 11, 11, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000136', 'skill', NULL, 12, 12, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000137', 'skill', NULL, 13, 13, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000022', 'skill', NULL, 99, 99, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000200', 'navigation_item', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000201', 'navigation_item', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000202', 'navigation_item', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000203', 'navigation_item', NULL, 3, 3, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000204', 'navigation_item', NULL, 4, 4, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000209', 'navigation_item', NULL, 9, 9, false, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000300', 'experience', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000309', 'experience', NULL, 9, 9, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000400', 'education', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000500', 'certification', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000501', 'certification', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000502', 'certification', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000503', 'certification', NULL, 3, 3, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000504', 'certification', NULL, 4, 4, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000505', 'certification', NULL, 5, 5, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000506', 'certification', NULL, 6, 6, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000509', 'certification', NULL, 9, 9, false, false, pg_catalog.now(), '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000600', 'social_link', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000601', 'social_link', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000602', 'social_link', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000700', 'contact_link', NULL, 0, 0, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000701', 'contact_link', NULL, 1, 1, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000702', 'contact_link', NULL, 2, 2, true, false, NULL, '00000000-0000-4000-a000-000000000001', '00000000-0000-4000-a000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
 -- 3. Immutable revisions (published revisions vs unpublished draft revisions)
-INSERT INTO public.content_revisions (
-  id,
-  content_item_id,
-  revision_number,
-  schema_version,
-  payload,
-  created_by
-)
+INSERT INTO public.content_revisions (id, content_item_id, revision_number, schema_version, payload, created_by)
 VALUES
-  (
-    'd1000000-0000-4000-8000-000000000001',
-    'd0000000-0000-4000-8000-000000000001',
-    1,
-    1,
-    '{"fullName":"Jordan Mercer","headline":"Systems Architect (Synthetic Seed)","locationLabel":"Example City"}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000002',
-    'd0000000-0000-4000-8000-000000000001',
-    2,
-    1,
-    '{"fullName":"Jordan Mercer","headline":"DRAFT ONLY UNPUBLISHED HEADLINE","locationLabel":"Example City"}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000003',
-    'd0000000-0000-4000-8000-000000000002',
-    1,
-    1,
-    '{"siteTitle":"Jordan Mercer — Synthetic Portfolio","canonicalBaseUrl":"https://portfolio.example.test"}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000004',
-    'd0000000-0000-4000-8000-000000000003',
-    1,
-    1,
-    '{"sections":[{"key":"hero","enabled":true,"order":0,"layoutVariant":"split"},{"key":"projects","enabled":true,"order":1,"layoutVariant":"featured-and-grid"}]}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000010',
-    'd0000000-0000-4000-8000-000000000010',
-    1,
-    1,
-    '{"title":"Synthetic Telemetry Pipeline","summary":"Published revision payload","category":"platform","stack":["Go","PostgreSQL","Kafka"]}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000011',
-    'd0000000-0000-4000-8000-000000000010',
-    2,
-    1,
-    '{"title":"Synthetic Telemetry Pipeline (Unpublished Draft Rev 2)","summary":"Draft-only summary that must stay private","category":"platform","stack":["Go","PostgreSQL"]}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000012',
-    'd0000000-0000-4000-8000-000000000011',
-    1,
-    1,
-    '{"title":"Unpublished Draft Project","summary":"Draft-only item never published","category":"systems","stack":["Rust"]}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000013',
-    'd0000000-0000-4000-8000-000000000012',
-    1,
-    1,
-    '{"title":"Hidden Published Project","summary":"Published but disabled from public view","category":"tooling","stack":["TypeScript"]}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000014',
-    'd0000000-0000-4000-8000-000000000013',
-    1,
-    1,
-    '{"title":"Archived Legacy Project","summary":"Archived item excluded from public results","category":"systems","stack":["C"]}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000020',
-    'd0000000-0000-4000-8000-000000000020',
-    1,
-    1,
-    '{"name":"Backend & Databases (Seed)","description":"Core persistence and service technologies"}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000021',
-    'd0000000-0000-4000-8000-000000000021',
-    1,
-    1,
-    '{"name":"PostgreSQL","category":"backend"}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  ),
-  (
-    'd1000000-0000-4000-8000-000000000022',
-    'd0000000-0000-4000-8000-000000000022',
-    1,
-    1,
-    '{"name":"Draft-Only Skill","category":"backend"}'::jsonb,
-    '00000000-0000-4000-a000-000000000001'
-  )
+  ('d1000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 1, 1, '{"displayName":"Shaijo George","professionalTitle":"Software Developer","headline":"Shaijo George, software developer building web systems and mobile apps.","subheadline":"2+ years shipping multi-tenant PHP/Symfony backends, offline-first Flutter apps, and full-stack TypeScript & Python products from architecture to release.","resumeSummary":"Software engineer with 2+ years of full-time production experience architecting multi-tenant B2B ERP SaaS platforms using PHP, Symfony, and Doctrine ORM, alongside offline-first cross-platform mobile apps in Flutter and full-stack TypeScript/Python systems. Focused on tenant data isolation, RBAC, audit logging, REST APIs, and deterministic sync workflows.","aboutHeading":"About Me","aboutParagraphs":["I''m a software developer based in Kochi, India, backed by over two years of production engineering across B2B ERP platforms and cross-platform mobile apps.","I prefer owning products end to end: designing multi-tenant data models, writing predictable backend APIs, and shipping offline-first mobile apps that stay fast on unreliable connections.","Alongside building products like SimplifyThem, Verso, and Ezquela, I explore new systems tooling, contribute to open-source utilities, and turn practical ideas into working software."],"focusAreas":[{"id":"focus-backend","area":"Backend & ERP Systems","detail":"Multi-tenant PHP & Symfony architectures, Doctrine ORM isolation, RBAC, audit trails, and financial/tax calculations."},{"id":"focus-mobile","area":"Cross-Platform Mobile","detail":"Flutter apps with Drift SQLite local persistence, Supabase synchronization, and predictable offline state handling."},{"id":"focus-web","area":"Full-Stack Web & Tooling","detail":"React, TypeScript, and Python (FastAPI / Flask) interfaces, internal portals, and Dockerized deployments."}],"locationLabel":"Kochi, India","portrait":{"id":"media-portrait","url":"/assets/me1.webp","altText":"Shaijo George","width":989,"height":989},"cvAsset":{"id":"doc-industry-cv","label":"Industry CV","mimeType":"application/pdf","generatedFallback":true},"heroCtas":[{"id":"cta-work","label":"Explore case studies","destinationType":"anchor","destination":"#work","variant":"primary","enabled":true}]}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', 2, 1, '{"displayName":"Shaijo George","professionalTitle":"Software Developer","headline":"DRAFT ONLY UNPUBLISHED HEADLINE","subheadline":"2+ years shipping multi-tenant PHP/Symfony backends, offline-first Flutter apps, and full-stack TypeScript & Python products from architecture to release.","resumeSummary":"Software engineer with 2+ years of full-time production experience architecting multi-tenant B2B ERP SaaS platforms using PHP, Symfony, and Doctrine ORM, alongside offline-first cross-platform mobile apps in Flutter and full-stack TypeScript/Python systems. Focused on tenant data isolation, RBAC, audit logging, REST APIs, and deterministic sync workflows.","aboutHeading":"About Me","aboutParagraphs":["I''m a software developer based in Kochi, India, backed by over two years of production engineering across B2B ERP platforms and cross-platform mobile apps.","I prefer owning products end to end: designing multi-tenant data models, writing predictable backend APIs, and shipping offline-first mobile apps that stay fast on unreliable connections.","Alongside building products like SimplifyThem, Verso, and Ezquela, I explore new systems tooling, contribute to open-source utilities, and turn practical ideas into working software."],"focusAreas":[{"id":"focus-backend","area":"Backend & ERP Systems","detail":"Multi-tenant PHP & Symfony architectures, Doctrine ORM isolation, RBAC, audit trails, and financial/tax calculations."},{"id":"focus-mobile","area":"Cross-Platform Mobile","detail":"Flutter apps with Drift SQLite local persistence, Supabase synchronization, and predictable offline state handling."},{"id":"focus-web","area":"Full-Stack Web & Tooling","detail":"React, TypeScript, and Python (FastAPI / Flask) interfaces, internal portals, and Dockerized deployments."}],"locationLabel":"Kochi, India","portrait":{"id":"media-portrait","url":"/assets/me1.webp","altText":"Shaijo George","width":989,"height":989},"cvAsset":{"id":"doc-industry-cv","label":"Industry CV","mimeType":"application/pdf","generatedFallback":true},"heroCtas":[{"id":"cta-work","label":"Explore case studies","destinationType":"anchor","destination":"#work","variant":"primary","enabled":true}]}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000003', 'd0000000-0000-4000-8000-000000000002', 1, 1, '{"siteName":"Shaijo George","defaultSeoTitle":"Shaijo George — Software Developer","defaultSeoDescription":"Portfolio of Shaijo George — Software Developer building multi-tenant PHP/Symfony backends, offline-first Flutter apps, and full-stack TypeScript & Python products.","footerTagline":"Designed and engineered by Shaijo George.","copyrightOwner":"Shaijo George"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000003', 1, 1, '{"sections":[{"key":"hero","enabled":true,"order":0,"layoutVariant":"split"},{"key":"projects","enabled":true,"order":1,"layoutVariant":"featured-plates-and-ledger"},{"key":"experience","enabled":true,"order":2,"layoutVariant":"timeline"},{"key":"about","enabled":true,"order":3,"layoutVariant":"editorial"},{"key":"skills","enabled":true,"order":4,"layoutVariant":"three-column"},{"key":"education","enabled":true,"order":5,"layoutVariant":"split-card"},{"key":"certifications","enabled":true,"order":6,"layoutVariant":"two-column"},{"key":"writing","enabled":false,"order":7,"layoutVariant":"expandable-list"},{"key":"contact","enabled":true,"order":8,"layoutVariant":"direct-links"}],"theme":{"preset":"daylight-dossier","typography":"dossier-sans","tokens":{"accent":"#1a4bff","accentHover":"#1138cc","paper":"#f4f6f9","stone":"#eaecef","surface":"#ffffff","prussian":"#0b1f4d","textPrimary":"#0d1321"}},"projectPresentation":{"cardVariant":"alternating-plate","caseStudyVariant":"full-page"}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000010', 'd0000000-0000-4000-8000-000000000010', 1, 1, '{"title":"SimplifyThem","subtitle":"Multi-Tenant Insurance Agency ERP","category":"Backend & ERP","projectType":"personal","featured":true,"summary":"Multi-tenant insurance operations platform built with PHP 8.4 and Symfony 8.0 featuring row-level tenant isolation, automated Indian GST and Section 194D TDS calculation engines, WhatsApp reminders, and PDF receipt ledgers.","architectureHighlights":["Custom Doctrine SQLFilter enforcing organization-level row isolation automatically at the ORM query layer.","Dynamic RBAC permission engine alongside bi-directional modal premium conversion, multi-regime Indian GST, Section 194D TDS, and maturity bonus calculators.","13 Symfony Console commands for Excel bulk imports, seeding, and policy lapse/maturity monitoring plus Dompdf receipt generation."],"stack":["PHP 8.4","Symfony 8.0","Doctrine ORM","PostgreSQL / MySQL","EasyAdmin","Dompdf","interakt.ai"],"repositoryUrl":"https://github.com/ShaijoGeorge/simplify-them","coverMedia":{"id":"media-simplifythem","url":"/assets/simplifythem.webp","altText":"SimplifyThem multi-tenant insurance ERP dashboard and policy creation screens","width":1600,"height":900},"caseStudy":{"problem":"Insurance agencies share infrastructure across tenants while managing sensitive client policies, multi-regime Indian tax rules (GST & Section 194D TDS), installment conversions, and lapse alerts that break easily when isolated only at the controller layer.","solution":"Enforced isolation directly inside Doctrine via a custom SQLFilter bound to tenant context, paired with deterministic financial calculation services, 13 operational CLI commands, and automated WhatsApp reminders via interakt.ai.","keyMechanisms":[{"label":"Doctrine SQLFilter Isolation","detail":"Appends tenant_id predicates transparently to ORM queries so cross-tenant leaks cannot slip through custom repositories."},{"label":"Tax & Premium Engine","detail":"Handles bi-directional modal premium conversion, Indian GST regimes, Section 194D TDS commission deductions, and maturity bonus projections."},{"label":"Client Ledger & CLI Suite","detail":"Maintains running client premium balances with Dompdf receipts and 13 Symfony Console commands for bulk Excel imports and lapse monitoring."}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000011', 'd0000000-0000-4000-8000-000000000010', 2, 1, '{"title":"SimplifyThem","subtitle":"Multi-Tenant Insurance Agency ERP","category":"Backend & ERP","projectType":"personal","featured":true,"summary":"Draft-only unpublished revision 2 summary that must remain private","architectureHighlights":["Custom Doctrine SQLFilter enforcing organization-level row isolation automatically at the ORM query layer.","Dynamic RBAC permission engine alongside bi-directional modal premium conversion, multi-regime Indian GST, Section 194D TDS, and maturity bonus calculators.","13 Symfony Console commands for Excel bulk imports, seeding, and policy lapse/maturity monitoring plus Dompdf receipt generation."],"stack":["PHP 8.4","Symfony 8.0","Doctrine ORM","PostgreSQL / MySQL","EasyAdmin","Dompdf","interakt.ai"],"repositoryUrl":"https://github.com/ShaijoGeorge/simplify-them","coverMedia":{"id":"media-simplifythem","url":"/assets/simplifythem.webp","altText":"SimplifyThem multi-tenant insurance ERP dashboard and policy creation screens","width":1600,"height":900},"caseStudy":{"problem":"Insurance agencies share infrastructure across tenants while managing sensitive client policies, multi-regime Indian tax rules (GST & Section 194D TDS), installment conversions, and lapse alerts that break easily when isolated only at the controller layer.","solution":"Enforced isolation directly inside Doctrine via a custom SQLFilter bound to tenant context, paired with deterministic financial calculation services, 13 operational CLI commands, and automated WhatsApp reminders via interakt.ai.","keyMechanisms":[{"label":"Doctrine SQLFilter Isolation","detail":"Appends tenant_id predicates transparently to ORM queries so cross-tenant leaks cannot slip through custom repositories."},{"label":"Tax & Premium Engine","detail":"Handles bi-directional modal premium conversion, Indian GST regimes, Section 194D TDS commission deductions, and maturity bonus projections."},{"label":"Client Ledger & CLI Suite","detail":"Maintains running client premium balances with Dompdf receipts and 13 Symfony Console commands for bulk Excel imports and lapse monitoring."}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000015', 'd0000000-0000-4000-8000-000000000014', 1, 1, '{"title":"Verso","subtitle":"Offline-First Scripture & Habit Tracker","category":"Mobile","projectType":"personal","featured":true,"summary":"Cross-platform Android and iOS reading tracker built with Flutter, Drift SQLite, and Supabase. Engineered around a FIFO offline write queue and optimistic state merging so reading logs stay instantaneous offline or online.","architectureHighlights":["FIFO offline write queue paired with optimistic state merging to eliminate UI rubber-banding during Supabase sync.","1-tap multi-account session switching backed by platform-encrypted FlutterSecureStorage with queued token writes.","Walk-back streak calculation engine with automated Streak Freeze consumption, multi-canon switching across 73 books, and fl_chart analytics."],"stack":["Flutter","Dart","Riverpod","Drift SQLite","Supabase","Material 3","GitHub Actions"],"repositoryUrl":"https://github.com/ShaijoGeorge/Verso","liveUrl":"https://versobibletracker.netlify.app/","coverMedia":{"id":"media-verso","url":"/assets/verso.webp","altText":"Verso mobile app screens showing Bible completion ring, streak analytics, and reading journal","width":1600,"height":800},"caseStudy":{"problem":"Cloud-backed mobile habit apps frequently suffer from UI rubber-banding when slow network responses overwrite fresh local taps, and multi-account switching risks race conditions where stale refresh tokens clobber active sessions.","solution":"Separated local Drift SQLite mutations from network reconciliation via a strict FIFO write queue, serialized token persistence in FlutterSecureStorage, and built a deterministic walk-back streak evaluator.","keyMechanisms":[{"label":"FIFO Offline Queue & Optimistic Merge","detail":"Queues mutations locally in Drift and reconciles against Supabase snapshots in strict order to prevent stale server state from flashing back."},{"label":"Race-Free Multi-Account Auth","detail":"Encrypts tokens in FlutterSecureStorage with serialized write operations so older background refreshes never overwrite newer credentials."},{"label":"Walk-Back Streak Engine","detail":"Evaluates daily reading continuity backward in time with automatic Streak Freeze consumption and multi-canon chapter mapping."}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000016', 'd0000000-0000-4000-8000-000000000015', 1, 1, '{"title":"Ezquela","subtitle":"Face Recognition Attendance & Institution Portal","category":"AI & Web","projectType":"academic","featured":true,"summary":"Real-time attendance and campus operations system powered by OpenCV Haar Cascade detection and LBPH face recognition with Flask, MySQL connection pooling, and Docker Compose.","architectureHighlights":["Live webcam recognition using Haar Cascade + LBPH with automatic model retraining when new student photos are uploaded.","Session-level validation matching recognized IDs against active timetable metadata with hourly deduplication and live AJAX rosters.","Three role-based portals (Admin, Teacher, Student) with timetable generation, leave approvals, and attendance-shortage alerts."],"stack":["Python","Flask","OpenCV (LBPH)","Haar Cascade","MySQL","DBUtils PooledDB","Docker Compose"],"repositoryUrl":"https://github.com/ShaijoGeorge/Ezquela-Attendance","diagramKey":"ezquela","caseStudy":{"problem":"Manual roll calls waste lecture time while naive camera scripts duplicate entries or mark students present outside their scheduled session.","solution":"Coupled an LBPH recognizer with timetable-aware session validation, hourly deduplication, MySQL PooledDB concurrency, and containerized deployment.","keyMechanisms":[{"label":"Auto-Retraining LBPH Pipeline","detail":"Detects faces via Haar Cascade, matches against active class rosters, and retrains incrementally on photo uploads."},{"label":"Session & Deduplication Guard","detail":"Verifies active schedule slot before writing attendance and blocks repeat scans within the same hourly window."},{"label":"Three Role Portals","detail":"Dedicated dashboards for Admin scheduling, Teacher live roster monitoring, and Student leave/attendance tracking."}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000017', 'd0000000-0000-4000-8000-000000000016', 1, 1, '{"title":"Parampara","subtitle":"Sovereign Family Tree Lineage Canvas","category":"AI & Web","projectType":"personal","featured":false,"summary":"Offline-first interactive genealogy canvas built with React 19, TypeScript, and @xyflow/react. Stores entire multi-generational trees privately in browser IndexedDB via Dexie.js with interactive pan/zoom and archival print output.","architectureHighlights":["Top-down Descendants Flow layout positioning ancestors, side-by-side spouses, and centered offspring dynamically.","100% sovereign on-device persistence in IndexedDB via Dexie.js with portable JSON time-capsule export/import.","Interactive pan/pinch/zoom node canvas powered by @xyflow/react, Tailwind CSS v4, and Framer Motion."],"stack":["React 19","TypeScript","Vite 8","@xyflow/react","Dexie.js (IndexedDB)","Tailwind CSS v4"],"repositoryUrl":"https://github.com/ShaijoGeorge/Parampara","diagramKey":"parampara","caseStudy":{"problem":"Conventional genealogy tools lock sensitive family history behind cloud accounts and struggle to render clean, legible generational graphs with spouses and branching lineages.","solution":"Designed a sovereign browser-native workspace combining @xyflow/react graph layout with Dexie.js IndexedDB persistence and exportable JSON time-capsules.","keyMechanisms":[{"label":"Descendants Flow Graph","detail":"Computes deterministic hierarchical node coordinates keeping generations aligned, spouses paired, and offspring centered."},{"label":"Zero-Server Persistence","detail":"All nodes, edges, and lineage metadata live inside IndexedDB via Dexie.js with instant JSON archive export."},{"label":"Archival Print Canvas","detail":"Renders high-contrast lineage trees ready for zooming on screen or printing as keepsake family posters."}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000018', 'd0000000-0000-4000-8000-000000000017', 1, 1, '{"title":"JoCAPTCHA","subtitle":"Multi-Modal Human Verification & Playground","category":"AI & Web","projectType":"personal","featured":false,"summary":"Human-friendly CAPTCHA platform replacing distorted text with interactive Odd-One-Out, Drag & Drop, and Rotate challenges backed by FastAPI, Redis, and signed JWT verification.","architectureHighlights":["Multi-modal interactive challenge suite with behavioral timing telemetry and signed JWT verification tokens.","FastAPI backend with Redis challenge-state caching and a live developer console playground."],"stack":["React","FastAPI","Redis","Tailwind CSS","JWT"],"repositoryUrl":"https://github.com/ShaijoGeorge/JoCAPTCHA","liveUrl":"https://jo-captcha.vercel.app","coverMedia":{"id":"media-jocaptcha","url":"/assets/jocaptcha.webp","altText":"JoCAPTCHA interactive drag challenge widget and developer verification console","width":1600,"height":800},"caseStudy":{"problem":"Legacy distorted-text CAPTCHAs frustrate legitimate users while automated OCR solvers defeat them easily.","solution":"Built an interactive spatial/visual challenge engine paired with Redis ephemeral state and a developer playground exposing live latency and JWT payload inspection.","keyMechanisms":[{"label":"Multi-Modal Challenges","detail":"Supports Drag & Drop, Odd-One-Out, and Rotate tasks configurable from the live admin playground."},{"label":"Redis & Signed JWT Flow","detail":"Tracks short-lived challenge tokens in Redis and returns cryptographically signed JWT proofs upon verification."}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000019', 'd0000000-0000-4000-8000-000000000018', 1, 1, '{"title":"Let''s Cook Together","subtitle":"Gesture-Driven Focus Clock & Pomodoro Timer","category":"Mobile","projectType":"personal","featured":false,"summary":"Minimal distraction-free Flutter focus timer controlled entirely via full-screen tap, double-tap, and long-press gestures with wake-lock persistence and audio cues.","architectureHighlights":["Zero-chrome full-screen interface driven by tap, double-tap, and long-press gestures.","Wakelock Plus screen persistence and custom audio notifications for uninterrupted deep-work sessions."],"stack":["Flutter","Dart","Audio Players","Wakelock Plus"],"repositoryUrl":"https://github.com/ShaijoGeorge/letscooktogether","caseStudy":{"problem":"Cluttered productivity timers tempt users to tinker with buttons and notifications instead of staying in deep focus.","solution":"Stripped the interface down to typography, gesture controls, screen wake-lock, and subtle session audio chimes.","keyMechanisms":[{"label":"Gesture-Only Control","detail":"Single tap pauses/resumes, double-tap switches interval mode, and long-press resets without visual clutter."}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000012', 'd0000000-0000-4000-8000-000000000011', 1, 1, '{"title":"Unpublished Draft Project","subtitle":"Draft fixture","category":"Backend & ERP","featured":false,"summary":"Draft-only item never published","architectureHighlights":["Internal draft"],"stack":["Rust"],"caseStudy":{"problem":"Draft problem","solution":"Draft solution","keyMechanisms":[{"label":"Draft","detail":"Unpublished"}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000013', 'd0000000-0000-4000-8000-000000000012', 1, 1, '{"title":"Hidden Published Project","subtitle":"Disabled fixture","category":"Backend & ERP","featured":false,"summary":"Published but disabled from public view","architectureHighlights":["Disabled publicly"],"stack":["TypeScript"],"caseStudy":{"problem":"Disabled problem","solution":"Disabled solution","keyMechanisms":[{"label":"Disabled","detail":"Hidden"}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000014', 'd0000000-0000-4000-8000-000000000013', 1, 1, '{"title":"Archived Legacy Project","subtitle":"Archived fixture","category":"Backend & ERP","featured":false,"summary":"Archived item excluded from public results","architectureHighlights":["Archived"],"stack":["C"],"caseStudy":{"problem":"Archived problem","solution":"Archived solution","keyMechanisms":[{"label":"Archived","detail":"Excluded"}]}}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000023', 'd0000000-0000-4000-8000-000000000023', 1, 1, '{"name":"Backend & Languages","description":"Production server architectures, financial logic, and multi-tenant APIs."}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000100', 'd0000000-0000-4000-8000-000000000100', 1, 1, '{"name":"PHP 8.4"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000101', 'd0000000-0000-4000-8000-000000000101', 1, 1, '{"name":"Symfony"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000102', 'd0000000-0000-4000-8000-000000000102', 1, 1, '{"name":"Doctrine ORM"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000103', 'd0000000-0000-4000-8000-000000000103', 1, 1, '{"name":"EasyAdmin"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000104', 'd0000000-0000-4000-8000-000000000104', 1, 1, '{"name":"Python"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000105', 'd0000000-0000-4000-8000-000000000105', 1, 1, '{"name":"FastAPI"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000106', 'd0000000-0000-4000-8000-000000000106', 1, 1, '{"name":"Flask"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000107', 'd0000000-0000-4000-8000-000000000107', 1, 1, '{"name":"Dart"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000108', 'd0000000-0000-4000-8000-000000000108', 1, 1, '{"name":"TypeScript"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000109', 'd0000000-0000-4000-8000-000000000109', 1, 1, '{"name":"JavaScript"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000110', 'd0000000-0000-4000-8000-000000000110', 1, 1, '{"name":"SQL"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000111', 'd0000000-0000-4000-8000-000000000111', 1, 1, '{"name":"Java"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000112', 'd0000000-0000-4000-8000-000000000112', 1, 1, '{"name":"C / C++"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000113', 'd0000000-0000-4000-8000-000000000113', 1, 1, '{"name":"Go"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000024', 'd0000000-0000-4000-8000-000000000024', 1, 1, '{"name":"Frontend & Mobile","description":"Offline-first mobile applications and responsive interactive web interfaces."}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000114', 'd0000000-0000-4000-8000-000000000114', 1, 1, '{"name":"Flutter"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000115', 'd0000000-0000-4000-8000-000000000115', 1, 1, '{"name":"Riverpod"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000116', 'd0000000-0000-4000-8000-000000000116', 1, 1, '{"name":"Material 3"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000117', 'd0000000-0000-4000-8000-000000000117', 1, 1, '{"name":"React 19"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000118', 'd0000000-0000-4000-8000-000000000118', 1, 1, '{"name":"Vue.js"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000119', 'd0000000-0000-4000-8000-000000000119', 1, 1, '{"name":"Tailwind CSS"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000120', 'd0000000-0000-4000-8000-000000000120', 1, 1, '{"name":"Vite"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000121', 'd0000000-0000-4000-8000-000000000121', 1, 1, '{"name":"@xyflow/react"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000122', 'd0000000-0000-4000-8000-000000000122', 1, 1, '{"name":"Twig"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000123', 'd0000000-0000-4000-8000-000000000123', 1, 1, '{"name":"Bootstrap"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000124', 'd0000000-0000-4000-8000-000000000124', 1, 1, '{"name":"HTML5 / CSS3"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000020', 'd0000000-0000-4000-8000-000000000020', 1, 1, '{"name":"Data, Security & DevOps","description":"Row-level isolation, relational/local storage, CI/CD, and containerized runtime."}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000021', 'd0000000-0000-4000-8000-000000000021', 1, 1, '{"name":"PostgreSQL"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000125', 'd0000000-0000-4000-8000-000000000125', 1, 1, '{"name":"MySQL"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000126', 'd0000000-0000-4000-8000-000000000126', 1, 1, '{"name":"SQLite (Drift)"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000127', 'd0000000-0000-4000-8000-000000000127', 1, 1, '{"name":"Supabase"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000128', 'd0000000-0000-4000-8000-000000000128', 1, 1, '{"name":"Redis"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000129', 'd0000000-0000-4000-8000-000000000129', 1, 1, '{"name":"IndexedDB (Dexie)"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000130', 'd0000000-0000-4000-8000-000000000130', 1, 1, '{"name":"RBAC & Audit Logs"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000131', 'd0000000-0000-4000-8000-000000000131', 1, 1, '{"name":"Multi-Tenant SQLFilter"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000132', 'd0000000-0000-4000-8000-000000000132', 1, 1, '{"name":"JWT"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000133', 'd0000000-0000-4000-8000-000000000133', 1, 1, '{"name":"Docker"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000134', 'd0000000-0000-4000-8000-000000000134', 1, 1, '{"name":"GitHub Actions"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000135', 'd0000000-0000-4000-8000-000000000135', 1, 1, '{"name":"Nginx"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000136', 'd0000000-0000-4000-8000-000000000136', 1, 1, '{"name":"Linux / Bash"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000137', 'd0000000-0000-4000-8000-000000000137', 1, 1, '{"name":"Jira & Bitbucket"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000022', 'd0000000-0000-4000-8000-000000000022', 1, 1, '{"name":"Draft-Only Skill"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000200', 'd0000000-0000-4000-8000-000000000200', 1, 1, '{"label":"Work","destinationType":"anchor","destination":"#work","openInNewTab":false,"enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000201', 'd0000000-0000-4000-8000-000000000201', 1, 1, '{"label":"Experience","destinationType":"anchor","destination":"#experience","openInNewTab":false,"enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000202', 'd0000000-0000-4000-8000-000000000202', 1, 1, '{"label":"About","destinationType":"anchor","destination":"#about","openInNewTab":false,"enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000203', 'd0000000-0000-4000-8000-000000000203', 1, 1, '{"label":"Skills","destinationType":"anchor","destination":"#skills","openInNewTab":false,"enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000204', 'd0000000-0000-4000-8000-000000000204', 1, 1, '{"label":"Contact","destinationType":"anchor","destination":"#contact","openInNewTab":false,"enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000209', 'd0000000-0000-4000-8000-000000000209', 1, 1, '{"label":"Hidden Writing","destinationType":"anchor","destination":"#writing","openInNewTab":false,"enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000300', 'd0000000-0000-4000-8000-000000000300', 1, 1, '{"roleTitle":"Software Engineer","company":"COFSO Technologies","employmentType":"Full-time","location":"Kochi, India","startDate":"2024-09","endDate":"2026-10","isCurrent":false,"periodLabel":"September 2024 – October 2026","summary":"Joined as a Junior Software Engineer and was promoted to Software Engineer after approximately nine months. Owned multi-tenant isolation, access control, core B2B ERP modules, and franchise REST architectures for a production SaaS platform.","highlights":["Designed and implemented a multi-tenant data isolation layer on a shared database with organization-level and franchise-level filtering.","Built Role-Based Access Control (RBAC) and audit logging pipelines to satisfy enterprise security and compliance requirements.","Engineered franchise-based business workflows and custom REST APIs connecting core domain logic with backend services.","Developed and maintained core modules of a multi-organization B2B ERP web application using PHP, Symfony, and EasyAdmin.","Optimized database retrieval and custom filtering across Symfony controllers, Doctrine ORM, and Twig templates.","Resolved complex production ERP defects, led peer code reviews, and mentored an incoming engineering intern.","Collaborated in an agile cross-functional team using Jira, Bitbucket peer reviews, and Dockerized environments while contributing to product UI design."],"stack":["PHP","Symfony","Doctrine ORM","EasyAdmin","Twig","REST APIs","RBAC","Audit Logging","MySQL","Docker","Bitbucket","Jira"]}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000309', 'd0000000-0000-4000-8000-000000000309', 1, 1, '{"roleTitle":"Draft Only Role","company":"Draft Corp","location":"Remote","isCurrent":false,"periodLabel":"2026","summary":"Draft experience entry","highlights":["Must stay private"],"stack":["SQL"]}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000400', 'd0000000-0000-4000-8000-000000000400', 1, 1, '{"degree":"Bachelor of Engineering in Computer Science & Engineering","institution":"Dr. A. P. J. Abdul Kalam University","fieldOfStudy":"Computer Science & Engineering","location":"Indore, India","periodLabel":"2020 – 2024"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000500', 'd0000000-0000-4000-8000-000000000500', 1, 1, '{"title":"Data Analytics & Visualization Job Simulation","issuer":"Accenture / Forage","issueDate":"2025-03","displayDate":"03/2025","focus":"Data modeling & insight presentation"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000501', 'd0000000-0000-4000-8000-000000000501', 1, 1, '{"title":"Google Cybersecurity Professional Certificate","issuer":"Google (Coursera)","issueDate":"2024-12","displayDate":"12/2024","focus":"Security controls, risk, & network defense"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000502', 'd0000000-0000-4000-8000-000000000502', 1, 1, '{"title":"Responsive Web Design","issuer":"freeCodeCamp","issueDate":"2024-11","displayDate":"11/2024","focus":"Semantic layout & accessible CSS systems"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000503', 'd0000000-0000-4000-8000-000000000503', 1, 1, '{"title":"Introduction to Java & Object-Oriented Programming","issuer":"University of Pennsylvania (Coursera)","issueDate":"2023-09","displayDate":"09/2023","focus":"OOP architecture & software testing"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000504', 'd0000000-0000-4000-8000-000000000504', 1, 1, '{"title":"Generative AI with Google Cloud","issuer":"Google for Developers","issueDate":"2023-09","displayDate":"09/2023","focus":"Applied LLM workflows & cloud tooling"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000505', 'd0000000-0000-4000-8000-000000000505', 1, 1, '{"title":"Machine Learning with TensorFlow","issuer":"Google for Developers","issueDate":"2023-09","displayDate":"09/2023","focus":"Neural models & training pipelines"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000506', 'd0000000-0000-4000-8000-000000000506', 1, 1, '{"title":"Virtual Internship in Machine Learning & Artificial Intelligence","issuer":"ICT Academy of Kerala","issueDate":"2022-05","displayDate":"05/2022","focus":"Applied ML foundations & Python workflows"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000509', 'd0000000-0000-4000-8000-000000000509', 1, 1, '{"title":"Archived Certification Fixture","issuer":"Archive Org","displayDate":"2020","focus":"Archived negative fixture"}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000600', 'd0000000-0000-4000-8000-000000000600', 1, 1, '{"label":"GitHub","platform":"GitHub","url":"https://github.com/ShaijoGeorge","iconKey":"github","enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000601', 'd0000000-0000-4000-8000-000000000601', 1, 1, '{"label":"LinkedIn","platform":"LinkedIn","url":"https://www.linkedin.com/in/shaijogeorge","iconKey":"linkedin","enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000602', 'd0000000-0000-4000-8000-000000000602', 1, 1, '{"label":"Medium","platform":"Medium","url":"https://medium.com/@shaijokuttikkatt","iconKey":"medium","enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000700', 'd0000000-0000-4000-8000-000000000700', 1, 1, '{"label":"GitHub","platform":"GitHub","url":"https://github.com/ShaijoGeorge","iconKey":"github","enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000701', 'd0000000-0000-4000-8000-000000000701', 1, 1, '{"label":"LinkedIn","platform":"LinkedIn","url":"https://www.linkedin.com/in/shaijogeorge","iconKey":"linkedin","enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001'),
+  ('d1000000-0000-4000-8000-000000000702', 'd0000000-0000-4000-8000-000000000702', 1, 1, '{"label":"Medium","platform":"Medium","url":"https://medium.com/@shaijokuttikkatt","iconKey":"medium","enabled":true}'::jsonb, '00000000-0000-4000-a000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
 -- 4. Media assets (one promoted public asset, one draft staged asset, one unreferenced staged asset)
 INSERT INTO public.media_assets (
-  id,
-  status,
-  original_filename,
-  mime_type,
-  byte_size,
-  width,
-  height,
-  staging_object_path,
-  public_object_path,
-  default_alt_text,
-  caption,
-  uploaded_by,
-  promoted_at
+  id, status, original_filename, mime_type, byte_size, width, height,
+  staging_object_path, public_object_path, default_alt_text, caption, uploaded_by, promoted_at
 )
 VALUES
-  (
-    'd4000000-0000-4000-8000-000000000001',
-    'public',
-    'synthetic-telemetry-cover.webp',
-    'image/webp',
-    128000,
-    1600,
-    900,
-    'seed/staging/synthetic-telemetry-cover.webp',
-    'seed/public/synthetic-telemetry-cover.webp',
-    'Synthetic telemetry pipeline architecture cover',
-    'Published architecture diagram',
-    '00000000-0000-4000-a000-000000000001',
-    pg_catalog.now()
-  ),
-  (
-    'd4000000-0000-4000-8000-000000000002',
-    'staged',
-    'synthetic-draft-gallery.png',
-    'image/png',
-    96000,
-    1280,
-    720,
-    'seed/staging/synthetic-draft-gallery.png',
-    NULL,
-    'Draft gallery screenshot',
-    'Must never leak publicly before promotion',
-    '00000000-0000-4000-a000-000000000001',
-    NULL
-  ),
-  (
-    'd4000000-0000-4000-8000-000000000003',
-    'staged',
-    'synthetic-unused-upload.webp',
-    'image/webp',
-    48000,
-    800,
-    600,
-    'seed/staging/synthetic-unused-upload.webp',
-    NULL,
-    'Unreferenced staged image',
-    NULL,
-    '00000000-0000-4000-a000-000000000001',
-    NULL
-  )
+  ('d4000000-0000-4000-8000-000000000001', 'public', 'simplifythem-cover.webp', 'image/webp', 128000, 1600, 900, 'seed/staging/simplifythem-cover.webp', 'seed/public/simplifythem-cover.webp', 'SimplifyThem ERP architecture cover', 'Published project architecture screenshot', '00000000-0000-4000-a000-000000000001', pg_catalog.now()),
+  ('d4000000-0000-4000-8000-000000000002', 'staged', 'synthetic-draft-gallery.png', 'image/png', 96000, 1280, 720, 'seed/staging/synthetic-draft-gallery.png', NULL, 'Draft gallery screenshot', 'Must never leak publicly before promotion', '00000000-0000-4000-a000-000000000001', NULL),
+  ('d4000000-0000-4000-8000-000000000003', 'staged', 'synthetic-unused-upload.webp', 'image/webp', 48000, 800, 600, 'seed/staging/synthetic-unused-upload.webp', NULL, 'Unreferenced staged image', NULL, '00000000-0000-4000-a000-000000000001', NULL)
 ON CONFLICT (id) DO NOTHING;
 
 -- 5. Relationships across published vs draft revisions
 INSERT INTO public.skill_category_memberships (skill_item_id, category_item_id, sort_order)
 VALUES
+  ('d0000000-0000-4000-8000-000000000100', 'd0000000-0000-4000-8000-000000000023', 0),
+  ('d0000000-0000-4000-8000-000000000101', 'd0000000-0000-4000-8000-000000000023', 1),
+  ('d0000000-0000-4000-8000-000000000102', 'd0000000-0000-4000-8000-000000000023', 2),
+  ('d0000000-0000-4000-8000-000000000103', 'd0000000-0000-4000-8000-000000000023', 3),
+  ('d0000000-0000-4000-8000-000000000104', 'd0000000-0000-4000-8000-000000000023', 4),
+  ('d0000000-0000-4000-8000-000000000105', 'd0000000-0000-4000-8000-000000000023', 5),
+  ('d0000000-0000-4000-8000-000000000106', 'd0000000-0000-4000-8000-000000000023', 6),
+  ('d0000000-0000-4000-8000-000000000107', 'd0000000-0000-4000-8000-000000000023', 7),
+  ('d0000000-0000-4000-8000-000000000108', 'd0000000-0000-4000-8000-000000000023', 8),
+  ('d0000000-0000-4000-8000-000000000109', 'd0000000-0000-4000-8000-000000000023', 9),
+  ('d0000000-0000-4000-8000-000000000110', 'd0000000-0000-4000-8000-000000000023', 10),
+  ('d0000000-0000-4000-8000-000000000111', 'd0000000-0000-4000-8000-000000000023', 11),
+  ('d0000000-0000-4000-8000-000000000112', 'd0000000-0000-4000-8000-000000000023', 12),
+  ('d0000000-0000-4000-8000-000000000113', 'd0000000-0000-4000-8000-000000000023', 13),
+  ('d0000000-0000-4000-8000-000000000114', 'd0000000-0000-4000-8000-000000000024', 0),
+  ('d0000000-0000-4000-8000-000000000115', 'd0000000-0000-4000-8000-000000000024', 1),
+  ('d0000000-0000-4000-8000-000000000116', 'd0000000-0000-4000-8000-000000000024', 2),
+  ('d0000000-0000-4000-8000-000000000117', 'd0000000-0000-4000-8000-000000000024', 3),
+  ('d0000000-0000-4000-8000-000000000118', 'd0000000-0000-4000-8000-000000000024', 4),
+  ('d0000000-0000-4000-8000-000000000119', 'd0000000-0000-4000-8000-000000000024', 5),
+  ('d0000000-0000-4000-8000-000000000120', 'd0000000-0000-4000-8000-000000000024', 6),
+  ('d0000000-0000-4000-8000-000000000121', 'd0000000-0000-4000-8000-000000000024', 7),
+  ('d0000000-0000-4000-8000-000000000122', 'd0000000-0000-4000-8000-000000000024', 8),
+  ('d0000000-0000-4000-8000-000000000123', 'd0000000-0000-4000-8000-000000000024', 9),
+  ('d0000000-0000-4000-8000-000000000124', 'd0000000-0000-4000-8000-000000000024', 10),
   ('d0000000-0000-4000-8000-000000000021', 'd0000000-0000-4000-8000-000000000020', 0),
-  ('d0000000-0000-4000-8000-000000000022', 'd0000000-0000-4000-8000-000000000020', 1)
+  ('d0000000-0000-4000-8000-000000000125', 'd0000000-0000-4000-8000-000000000020', 1),
+  ('d0000000-0000-4000-8000-000000000126', 'd0000000-0000-4000-8000-000000000020', 2),
+  ('d0000000-0000-4000-8000-000000000127', 'd0000000-0000-4000-8000-000000000020', 3),
+  ('d0000000-0000-4000-8000-000000000128', 'd0000000-0000-4000-8000-000000000020', 4),
+  ('d0000000-0000-4000-8000-000000000129', 'd0000000-0000-4000-8000-000000000020', 5),
+  ('d0000000-0000-4000-8000-000000000130', 'd0000000-0000-4000-8000-000000000020', 6),
+  ('d0000000-0000-4000-8000-000000000131', 'd0000000-0000-4000-8000-000000000020', 7),
+  ('d0000000-0000-4000-8000-000000000132', 'd0000000-0000-4000-8000-000000000020', 8),
+  ('d0000000-0000-4000-8000-000000000133', 'd0000000-0000-4000-8000-000000000020', 9),
+  ('d0000000-0000-4000-8000-000000000134', 'd0000000-0000-4000-8000-000000000020', 10),
+  ('d0000000-0000-4000-8000-000000000135', 'd0000000-0000-4000-8000-000000000020', 11),
+  ('d0000000-0000-4000-8000-000000000136', 'd0000000-0000-4000-8000-000000000020', 12),
+  ('d0000000-0000-4000-8000-000000000137', 'd0000000-0000-4000-8000-000000000020', 13),
+  ('d0000000-0000-4000-8000-000000000022', 'd0000000-0000-4000-8000-000000000020', 99)
 ON CONFLICT (skill_item_id, category_item_id) DO NOTHING;
 
 INSERT INTO public.project_revision_skills (project_revision_id, skill_item_id, sort_order)
 VALUES
-  -- Published rev 1 links both published skill #1 and unpublished skill #2 (public RPC filters #2 out)
   ('d1000000-0000-4000-8000-000000000010', 'd0000000-0000-4000-8000-000000000021', 0),
   ('d1000000-0000-4000-8000-000000000010', 'd0000000-0000-4000-8000-000000000022', 1),
-  -- Draft rev 2 links skill #1 too
   ('d1000000-0000-4000-8000-000000000011', 'd0000000-0000-4000-8000-000000000021', 0)
 ON CONFLICT (project_revision_id, skill_item_id) DO NOTHING;
 
 INSERT INTO public.content_revision_media (revision_id, media_asset_id, usage_role, sort_order, alt_text_override)
 VALUES
-  ('d1000000-0000-4000-8000-000000000010', 'd4000000-0000-4000-8000-000000000001', 'project_cover', 0, 'Telemetry cover override alt text'),
+  ('d1000000-0000-4000-8000-000000000010', 'd4000000-0000-4000-8000-000000000001', 'project_cover', 0, 'SimplifyThem cover override alt text'),
   ('d1000000-0000-4000-8000-000000000011', 'd4000000-0000-4000-8000-000000000002', 'project_gallery', 0, NULL)
 ON CONFLICT (revision_id, media_asset_id, usage_role) DO NOTHING;
 
--- 6. Set draft and published pointers cleanly
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000002',
-       published_revision_id = 'd1000000-0000-4000-8000-000000000001',
-       published_is_enabled = true,
-       published_at = COALESCE(published_at, pg_catalog.now())
- WHERE id = 'd0000000-0000-4000-8000-000000000001';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000003',
-       published_revision_id = 'd1000000-0000-4000-8000-000000000003',
-       published_is_enabled = true,
-       published_at = COALESCE(published_at, pg_catalog.now())
- WHERE id = 'd0000000-0000-4000-8000-000000000002';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000004',
-       published_revision_id = 'd1000000-0000-4000-8000-000000000004',
-       published_is_enabled = true,
-       published_at = COALESCE(published_at, pg_catalog.now())
- WHERE id = 'd0000000-0000-4000-8000-000000000003';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000011',
-       published_revision_id = 'd1000000-0000-4000-8000-000000000010',
-       published_slug = 'synthetic-telemetry-pipeline',
-       published_is_enabled = true,
-       published_at = COALESCE(published_at, pg_catalog.now())
- WHERE id = 'd0000000-0000-4000-8000-000000000010';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000012'
- WHERE id = 'd0000000-0000-4000-8000-000000000011';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000013',
-       published_revision_id = 'd1000000-0000-4000-8000-000000000013',
-       published_slug = 'hidden-published-project',
-       published_is_enabled = false,
-       published_at = COALESCE(published_at, pg_catalog.now())
- WHERE id = 'd0000000-0000-4000-8000-000000000012';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000014'
- WHERE id = 'd0000000-0000-4000-8000-000000000013';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000020',
-       published_revision_id = 'd1000000-0000-4000-8000-000000000020',
-       published_is_enabled = true,
-       published_at = COALESCE(published_at, pg_catalog.now())
- WHERE id = 'd0000000-0000-4000-8000-000000000020';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000021',
-       published_revision_id = 'd1000000-0000-4000-8000-000000000021',
-       published_is_enabled = true,
-       published_at = COALESCE(published_at, pg_catalog.now())
- WHERE id = 'd0000000-0000-4000-8000-000000000021';
-
-UPDATE public.content_items
-   SET draft_revision_id = 'd1000000-0000-4000-8000-000000000022'
- WHERE id = 'd0000000-0000-4000-8000-000000000022';
+-- 6. Set draft and published pointers cleanly on initial seed without clobbering later edits
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000002', published_revision_id = 'd1000000-0000-4000-8000-000000000001', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000001' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000003', published_revision_id = 'd1000000-0000-4000-8000-000000000003', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000002' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000004', published_revision_id = 'd1000000-0000-4000-8000-000000000004', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000003' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000011', published_revision_id = 'd1000000-0000-4000-8000-000000000010', published_slug = 'simplifythem', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000010' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000015', published_revision_id = 'd1000000-0000-4000-8000-000000000015', published_slug = 'verso', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000014' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000016', published_revision_id = 'd1000000-0000-4000-8000-000000000016', published_slug = 'ezquela', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000015' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000017', published_revision_id = 'd1000000-0000-4000-8000-000000000017', published_slug = 'parampara', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000016' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000018', published_revision_id = 'd1000000-0000-4000-8000-000000000018', published_slug = 'jocaptcha', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000017' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000019', published_revision_id = 'd1000000-0000-4000-8000-000000000019', published_slug = 'letscooktogether', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000018' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000012' WHERE id = 'd0000000-0000-4000-8000-000000000011' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000013', published_revision_id = 'd1000000-0000-4000-8000-000000000013', published_slug = 'hidden-published-project', published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000012' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000014' WHERE id = 'd0000000-0000-4000-8000-000000000013' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000023', published_revision_id = 'd1000000-0000-4000-8000-000000000023', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000023' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000100', published_revision_id = 'd1000000-0000-4000-8000-000000000100', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000100' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000101', published_revision_id = 'd1000000-0000-4000-8000-000000000101', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000101' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000102', published_revision_id = 'd1000000-0000-4000-8000-000000000102', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000102' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000103', published_revision_id = 'd1000000-0000-4000-8000-000000000103', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000103' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000104', published_revision_id = 'd1000000-0000-4000-8000-000000000104', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000104' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000105', published_revision_id = 'd1000000-0000-4000-8000-000000000105', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000105' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000106', published_revision_id = 'd1000000-0000-4000-8000-000000000106', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000106' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000107', published_revision_id = 'd1000000-0000-4000-8000-000000000107', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000107' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000108', published_revision_id = 'd1000000-0000-4000-8000-000000000108', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000108' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000109', published_revision_id = 'd1000000-0000-4000-8000-000000000109', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000109' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000110', published_revision_id = 'd1000000-0000-4000-8000-000000000110', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000110' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000111', published_revision_id = 'd1000000-0000-4000-8000-000000000111', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000111' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000112', published_revision_id = 'd1000000-0000-4000-8000-000000000112', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000112' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000113', published_revision_id = 'd1000000-0000-4000-8000-000000000113', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000113' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000024', published_revision_id = 'd1000000-0000-4000-8000-000000000024', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000024' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000114', published_revision_id = 'd1000000-0000-4000-8000-000000000114', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000114' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000115', published_revision_id = 'd1000000-0000-4000-8000-000000000115', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000115' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000116', published_revision_id = 'd1000000-0000-4000-8000-000000000116', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000116' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000117', published_revision_id = 'd1000000-0000-4000-8000-000000000117', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000117' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000118', published_revision_id = 'd1000000-0000-4000-8000-000000000118', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000118' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000119', published_revision_id = 'd1000000-0000-4000-8000-000000000119', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000119' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000120', published_revision_id = 'd1000000-0000-4000-8000-000000000120', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000120' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000121', published_revision_id = 'd1000000-0000-4000-8000-000000000121', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000121' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000122', published_revision_id = 'd1000000-0000-4000-8000-000000000122', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000122' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000123', published_revision_id = 'd1000000-0000-4000-8000-000000000123', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000123' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000124', published_revision_id = 'd1000000-0000-4000-8000-000000000124', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000124' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000020', published_revision_id = 'd1000000-0000-4000-8000-000000000020', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000020' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000021', published_revision_id = 'd1000000-0000-4000-8000-000000000021', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000021' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000125', published_revision_id = 'd1000000-0000-4000-8000-000000000125', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000125' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000126', published_revision_id = 'd1000000-0000-4000-8000-000000000126', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000126' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000127', published_revision_id = 'd1000000-0000-4000-8000-000000000127', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000127' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000128', published_revision_id = 'd1000000-0000-4000-8000-000000000128', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000128' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000129', published_revision_id = 'd1000000-0000-4000-8000-000000000129', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000129' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000130', published_revision_id = 'd1000000-0000-4000-8000-000000000130', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000130' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000131', published_revision_id = 'd1000000-0000-4000-8000-000000000131', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000131' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000132', published_revision_id = 'd1000000-0000-4000-8000-000000000132', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000132' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000133', published_revision_id = 'd1000000-0000-4000-8000-000000000133', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000133' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000134', published_revision_id = 'd1000000-0000-4000-8000-000000000134', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000134' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000135', published_revision_id = 'd1000000-0000-4000-8000-000000000135', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000135' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000136', published_revision_id = 'd1000000-0000-4000-8000-000000000136', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000136' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000137', published_revision_id = 'd1000000-0000-4000-8000-000000000137', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000137' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000022' WHERE id = 'd0000000-0000-4000-8000-000000000022' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000200', published_revision_id = 'd1000000-0000-4000-8000-000000000200', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000200' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000201', published_revision_id = 'd1000000-0000-4000-8000-000000000201', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000201' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000202', published_revision_id = 'd1000000-0000-4000-8000-000000000202', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000202' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000203', published_revision_id = 'd1000000-0000-4000-8000-000000000203', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000203' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000204', published_revision_id = 'd1000000-0000-4000-8000-000000000204', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000204' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000209', published_revision_id = 'd1000000-0000-4000-8000-000000000209', published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000209' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000300', published_revision_id = 'd1000000-0000-4000-8000-000000000300', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000300' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000309' WHERE id = 'd0000000-0000-4000-8000-000000000309' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000400', published_revision_id = 'd1000000-0000-4000-8000-000000000400', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000400' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000500', published_revision_id = 'd1000000-0000-4000-8000-000000000500', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000500' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000501', published_revision_id = 'd1000000-0000-4000-8000-000000000501', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000501' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000502', published_revision_id = 'd1000000-0000-4000-8000-000000000502', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000502' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000503', published_revision_id = 'd1000000-0000-4000-8000-000000000503', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000503' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000504', published_revision_id = 'd1000000-0000-4000-8000-000000000504', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000504' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000505', published_revision_id = 'd1000000-0000-4000-8000-000000000505', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000505' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000506', published_revision_id = 'd1000000-0000-4000-8000-000000000506', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000506' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000509' WHERE id = 'd0000000-0000-4000-8000-000000000509' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000600', published_revision_id = 'd1000000-0000-4000-8000-000000000600', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000600' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000601', published_revision_id = 'd1000000-0000-4000-8000-000000000601', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000601' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000602', published_revision_id = 'd1000000-0000-4000-8000-000000000602', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000602' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000700', published_revision_id = 'd1000000-0000-4000-8000-000000000700', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000700' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000701', published_revision_id = 'd1000000-0000-4000-8000-000000000701', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000701' AND draft_revision_id IS NULL;
+UPDATE public.content_items SET draft_revision_id = 'd1000000-0000-4000-8000-000000000702', published_revision_id = 'd1000000-0000-4000-8000-000000000702', published_is_enabled = true, published_at = COALESCE(published_at, pg_catalog.now()) WHERE id = 'd0000000-0000-4000-8000-000000000702' AND draft_revision_id IS NULL;
 
 -- 7. Slug redirects (one active published redirect, one for a disabled/hidden item)
 INSERT INTO public.content_slug_redirects (id, content_item_id, content_type, old_slug, new_slug)
 VALUES
-  (
-    'd5000000-0000-4000-8000-000000000001',
-    'd0000000-0000-4000-8000-000000000010',
-    'project',
-    'legacy-telemetry-pipeline',
-    'synthetic-telemetry-pipeline'
-  ),
-  (
-    'd5000000-0000-4000-8000-000000000002',
-    'd0000000-0000-4000-8000-000000000012',
-    'project',
-    'old-hidden-project',
-    'hidden-published-project'
-  )
+  ('d5000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000010', 'project', 'legacy-simplifythem', 'simplifythem'),
+  ('d5000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000012', 'project', 'old-hidden-project', 'hidden-published-project')
 ON CONFLICT (id) DO NOTHING;
 
 -- 8. Sample operational audit events
-INSERT INTO public.content_audit_events (
-  id,
-  actor_user_id,
-  content_item_id,
-  media_asset_id,
-  event_type,
-  event_details
-)
+INSERT INTO public.content_audit_events (id, actor_user_id, content_item_id, media_asset_id, event_type, event_details)
 VALUES
-  (
-    'd6000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-a000-000000000001',
-    'd0000000-0000-4000-8000-000000000010',
-    NULL,
-    'content_published',
-    '{"seed":true,"published_slug":"synthetic-telemetry-pipeline"}'::jsonb
-  ),
-  (
-    'd6000000-0000-4000-8000-000000000002',
-    '00000000-0000-4000-a000-000000000001',
-    NULL,
-    'd4000000-0000-4000-8000-000000000001',
-    'media_promoted',
-    '{"seed":true,"public_object_path":"seed/public/synthetic-telemetry-cover.webp"}'::jsonb
-  )
+  ('d6000000-0000-4000-8000-000000000001', '00000000-0000-4000-a000-000000000001', 'd0000000-0000-4000-8000-000000000010', NULL, 'content_published', '{"seed":true,"published_slug":"simplifythem"}'::jsonb),
+  ('d6000000-0000-4000-8000-000000000002', '00000000-0000-4000-a000-000000000001', NULL, 'd4000000-0000-4000-8000-000000000001', 'media_promoted', '{"seed":true,"public_object_path":"seed/public/simplifythem-cover.webp"}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 COMMIT;

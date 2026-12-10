@@ -1,6 +1,6 @@
-# Portfolio Database Architecture & RPC Reference (M5.1–M5.4)
+# Portfolio Database Architecture & RPC Reference (M5.1–M7.2)
 
-This document describes the **currently implemented** PostgreSQL 17 / Supabase schema, Row Level Security (RLS), Storage buckets, RPC workflows, local synthetic seed data, and pgTAP verification suite under [supabase/](../supabase).
+This document describes the **currently implemented** PostgreSQL 17 / Supabase schema, Row Level Security (RLS), Storage buckets, RPC workflows, local seed data, and pgTAP verification suite under [supabase/](../supabase).
 
 ## 1. Migration Overview
 
@@ -13,6 +13,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 | [0005_create_storage_buckets_and_policies.sql](../supabase/migrations/0005_create_storage_buckets_and_policies.sql) | Storage buckets & policies | `portfolio-staging` (private, 10 MiB, allowlisted MIME types), `portfolio-public` (public read, 10 MiB, allowlisted MIME types), owner-only bucket/object listing and staging upload policies |
 | [0006_create_public_read_rpcs.sql](../supabase/migrations/0006_create_public_read_rpcs.sql) | Public read RPCs | `get_published_content`, `get_published_project_skills`, `get_published_content_media`, `get_published_slug_redirects` |
 | [0007_create_owner_and_trusted_rpcs.sql](../supabase/migrations/0007_create_owner_and_trusted_rpcs.sql) | Owner & trusted RPCs | `save_content_draft`, `unpublish_content_item`, `register_staged_media`, `update_staged_media_metadata`, `publish_content_item`, `set_content_published_visibility`, `delete_unused_media` |
+| [0008_create_portfolio_snapshots_bucket.sql](../supabase/migrations/0008_create_portfolio_snapshots_bucket.sql) | Published snapshots bucket & skill membership RPC | `portfolio-snapshots` bucket (`public = true`, 2 MiB, `application/json` only, owner-only listing, `service_role`-only writes/deletes), `get_published_skill_category_memberships()` |
 
 ## 2. Schema & Integrity Guarantees
 
@@ -36,15 +37,23 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 | `storage.buckets` | No access | `0` rows | `0` rows | `SELECT` on portfolio buckets only | Full access |
 | `storage.objects` (`portfolio-staging`) | No access | `0` rows, no writes | `0` rows, no writes | `SELECT` & `INSERT` only (no browser `UPDATE`/`DELETE`) | Full access |
 | `storage.objects` (`portfolio-public`) | Public URL read (`public = true`) | Direct URL read only; `0` rows on listing, no writes | Direct URL read only; `0` rows on listing, no writes | Listing `SELECT` only; **no browser `INSERT`/`UPDATE`/`DELETE`** | Full access |
+| `storage.objects` (`portfolio-snapshots`) | Public URL read (`public = true`) | Direct URL read only; `0` rows on listing, no writes | Direct URL read only; `0` rows on listing, no writes | Listing `SELECT` only; **no browser `INSERT`/`UPDATE`/`DELETE`** | Full access |
+
+### Published Snapshot Versioning & Caching Design (`portfolio-snapshots`)
+
+- **Immutable versioned snapshots:** `snapshots/v1/portfolio-<sha256>.json` contains validated `PublishedPortfolioData` JSON only (never draft, disabled, archived, or internal audit metadata) and is intended to be uploaded with long-lived immutable caching (`Cache-Control: public, max-age=31536000, immutable`).
+- **Mutable active manifest:** `manifests/latest.json` points consumers to the active versioned snapshot path/checksum and publication timestamp using short revalidating cache headers (`Cache-Control: public, max-age=0, must-revalidate` or short CDN `s-maxage` + `stale-while-revalidate`) so builds and clients never serve stale cached payloads.
+- **Public boundary:** `portfolio-snapshots` restricts uploads to `application/json` (2 MiB limit), disables object enumeration for anonymous/non-owner roles, and restricts writes/updates/deletes strictly to `service_role`.
 
 ### Implemented RPCs
 
-All 11 functions pin `SET search_path = ''`, schema-qualify all objects, and revoke default `PUBLIC` execution.
+All 12 functions pin `SET search_path = ''`, schema-qualify all objects, and revoke default `PUBLIC` execution.
 
 | Function | Privilege Grant | Authorization Check | Purpose |
 |---|---|---|---|
 | `public.get_published_content(p_content_type text DEFAULT NULL)` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns enabled, unarchived, currently published items and `published_revision_id` payloads only |
 | `public.get_published_project_skills()` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns published skills linked to published project revisions |
+| `public.get_published_skill_category_memberships()` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns normalized skill-to-category memberships strictly for published, enabled, non-archived skills and categories |
 | `public.get_published_content_media()` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns `'public'` media metadata (with `COALESCE(alt_text_override, default_alt_text)`) linked to published revisions; omits `staging_object_path` |
 | `public.get_published_slug_redirects()` | `anon`, `authenticated`, `service_role` | Public-safe read projection (`SECURITY DEFINER`) | Returns active published redirects pointing to enabled items' current `published_slug` |
 | `public.save_content_draft(...)` | `authenticated`, `service_role` | `private.is_portfolio_admin()` (or `service_role`) | Creates/updates item draft metadata and appends a new immutable revision (+ optional skill/media links); never alters `published_*` |
@@ -60,21 +69,22 @@ All 11 functions pin `SET search_path = ''`, schema-qualify all objects, and rev
 - `get_published_content(p_content_type)`: `(id uuid, content_type text, slug text, sort_order integer, schema_version integer, payload jsonb, published_at timestamptz)`
 - `get_published_project_skills()`: `(project_item_id uuid, project_slug text, skill_item_id uuid, sort_order integer, skill_schema_version integer, skill_payload jsonb)`
 - `get_published_content_media()`: `(content_item_id uuid, content_type text, slug text, media_asset_id uuid, usage_role text, sort_order integer, public_object_path text, mime_type text, byte_size bigint, width integer, height integer, alt_text text, caption text)`
+- `get_published_skill_category_memberships()`: `(skill_item_id uuid, category_item_id uuid, sort_order integer)`
 - `get_published_slug_redirects()`: `(content_item_id uuid, content_type text, old_slug text, new_slug text)`
 
 ## 5. Security Boundaries & Deferred Milestones
 
-- **M7 Publishing Boundary (`validatePortfolioData()`):** `publish_content_item` and `set_content_published_visibility` are intentionally **not** callable by `authenticated` or `anon`. The future M7 server-side workflow (`service_role`) must assemble and validate the candidate published snapshot with `validatePortfolioData()` in [validatePortfolio.ts](../apps/portfolio/src/lib/validatePortfolio.ts) before invoking these functions.
-- **M8 / M9 Scope Still Pending:** CMS UI authentication/editors (M6–M8), archival workflows using `archived_at` (M8), Storage byte-level validation/promotion from `portfolio-staging` to `portfolio-public`, and physical Storage object cleanup after `delete_unused_media` (M9) are not yet implemented.
+- **M7 Publishing Boundary (`assemblePublishedPortfolio()` + `validatePortfolioData()`):** `publish_content_item` and `set_content_published_visibility` are intentionally **not** callable by `authenticated` or `anon`. The future M7 trusted server-side publishing workflow (`service_role`) must assemble and validate the candidate published snapshot using `@shaijo-portfolio/content-schema` (`assemblePublishedPortfolio()` / `validatePortfolioData()` in [packages/content-schema](../packages/content-schema)) before invoking these functions and writing immutable JSON snapshots to `portfolio-snapshots`.
+- **M7.3+ / M8 / M9 Scope Still Pending:** CMS Project editors and preview routes (`M7.3`–`M7.4`), Edge Function publishing & Vercel deploy triggers (`M7.5`), static build snapshot consumption (`M7.6`), archival workflows using `archived_at` (`M8`), Storage byte-level promotion from `portfolio-staging` to `portfolio-public`, and physical Storage object cleanup after `delete_unused_media` (`M9`) remain deferred.
 - **Public App Boundary:** `apps/portfolio` retains zero runtime Supabase clients, dependencies, or `VITE_SUPABASE_*` variables.
 
 ## 6. Local Seed & pgTAP Verification Workflow
 
-Synthetic local development data lives in [supabase/seed.sql](../supabase/seed.sql) (`.test` emails, confirmed local-only GoTrue identities in `auth.users` / `auth.identities`, and clearly synthetic IDs/content only—never real owner credentials or production data).
+Local development seed data lives in [supabase/seed.sql](../supabase/seed.sql) (`.test` local-only GoTrue identities in `auth.users` / `auth.identities`, complete public portfolio content derived from `mockPortfolio.ts`, plus synthetic draft/disabled/archived negative fixtures—never real owner credentials or production secrets).
 
 ```powershell
 corepack pnpm db:start
-corepack pnpm db:reset                   # Applies 0001..0007 migrations and seeds supabase/seed.sql
+corepack pnpm db:reset                   # Applies 0001..0008 migrations and seeds supabase/seed.sql
 corepack pnpm exec supabase test db      # Runs pgTAP suites in supabase/tests/
 corepack pnpm db:stop
 ```
@@ -82,4 +92,5 @@ corepack pnpm db:stop
 Current pgTAP test suites under [supabase/tests/](../supabase/tests):
 1. `01_m5_2_core_schema.sql` — table constraints, JSONB checks, composite FK pointers, redirects, media invariants.
 2. `02_m5_3_security_storage.sql` — `private.is_portfolio_admin()`, RLS isolation, direct-write revocations, Storage buckets and object policies.
-3. `03_m5_4_rpcs_seed.sql` — function `EXECUTE` privilege matrix, public/owner/`service_role` RPC behaviour, M7 boundary checks, and synthetic seed invariants.
+3. `03_m5_4_rpcs_seed.sql` — function `EXECUTE` privilege matrix, public/owner/`service_role` RPC behaviour, M7 boundary checks, and seed invariants.
+4. `04_m7_2_snapshots_seed.sql` — `portfolio-snapshots` bucket configuration/RLS boundaries, `get_published_skill_category_memberships()`, and complete seed visibility checks.

@@ -121,8 +121,8 @@ corepack pnpm build:portfolio-ui       # Build TypeScript output for portfolio-u
 
 corepack pnpm db:start               # Start local Supabase stack in Docker (:54321-:54324)
 corepack pnpm db:status              # Print local Supabase service URLs & keys
-corepack pnpm db:reset               # Reset local DB, apply 0001-0007 migrations & seed.sql
-corepack pnpm exec supabase test db  # Run pgTAP schema, RLS, Storage & RPC suites (213 assertions)
+corepack pnpm db:reset               # Reset local DB, apply 0001-0008 migrations & seed.sql
+corepack pnpm exec supabase test db  # Run pgTAP schema, RLS, Storage, snapshot & RPC suites (242 assertions)
 corepack pnpm db:stop                # Stop local Supabase Docker containers
 ```
 

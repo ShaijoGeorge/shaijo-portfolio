@@ -75,21 +75,24 @@ SELECT extensions.is(pg_catalog.has_function_privilege('service_role', 'public.d
 SET LOCAL ROLE anon;
 SELECT pg_catalog.set_config('request.jwt.claims', '{"role":"anon"}', true);
 
+-- Updated in M7.2 to match the full mockPortfolio-derived seed dataset (71 published items
+-- across singletons, 6 projects, 3 skill categories, 39 skills, navigation, experience,
+-- education, certifications, and links; 7 draft/disabled/archived fixtures remain excluded).
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.get_published_content()),
-  6,
-  'anon get_published_content returns all 6 published enabled unarchived items only'
+  71,
+  'anon get_published_content returns all 71 published enabled unarchived items only'
 );
 
 SELECT extensions.is(
   (SELECT payload ->> 'headline' FROM public.get_published_content('profile')),
-  'Systems Architect (Synthetic Seed)',
+  'Shaijo George, software developer building web systems and mobile apps.',
   'get_published_content serves published profile revision rather than draft revision 2'
 );
 
 SELECT extensions.is(
-  (SELECT slug FROM public.get_published_content('project')),
-  'synthetic-telemetry-pipeline',
+  (SELECT slug FROM public.get_published_content('project') WHERE id = 'd0000000-0000-4000-8000-000000000010'),
+  'simplifythem',
   'get_published_content exposes published_slug and hides draft_slug'
 );
 
@@ -119,7 +122,7 @@ SELECT extensions.is(
 
 SELECT extensions.is(
   (SELECT alt_text FROM public.get_published_content_media() LIMIT 1),
-  'Telemetry cover override alt text',
+  'SimplifyThem cover override alt text',
   'get_published_content_media applies alt_text_override precedence'
 );
 
@@ -131,7 +134,7 @@ SELECT extensions.is(
 
 SELECT extensions.is(
   (SELECT old_slug FROM public.get_published_slug_redirects() LIMIT 1),
-  'legacy-telemetry-pipeline',
+  'legacy-simplifythem',
   'get_published_slug_redirects returns expected active redirect'
 );
 
