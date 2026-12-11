@@ -4,7 +4,7 @@ import type { CmsMediaAsset, StagedMediaMimeType } from './mediaLibrary';
 import type { CmsSupabaseClient } from './supabaseClient';
 
 export const MEDIA_LIBRARY_SELECT_COLUMNS =
-  'id, status, original_filename, mime_type, byte_size, width, height, default_alt_text, caption, created_at, promoted_at, archived_at, deletion_requested_at';
+  'id, status, original_filename, mime_type, byte_size, width, height, default_alt_text, caption, created_at, promoted_at, archived_at, deletion_requested_at, verified_at';
 
 export type MediaLibraryResult =
   | { readonly ok: true; readonly assets: readonly CmsMediaAsset[]; readonly loadedAt: string }
@@ -87,6 +87,7 @@ export async function registerStagedMedia(
         promoted_at: null,
         archived_at: null,
         deletion_requested_at: null,
+        verified_at: null,
       },
     };
   } catch (error) {

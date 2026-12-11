@@ -90,7 +90,7 @@ describe('M9.1 MediaLibraryPage', () => {
     expect(screen.getByRole('button', { name: /retry media query/i })).toBeInTheDocument();
   });
 
-  it('labels intake metadata as reported and prevents duplicate in-flight uploads and registration retries', async () => {
+  it('labels staged metadata as reported and prevents duplicate in-flight uploads and registration retries', async () => {
     const storageDeferred = createDeferred<{ data: { path: string } | null; error: null }>();
     let registrationCalls = 0;
     const retryDeferred = createDeferred<{ data: unknown; error: null }>();
@@ -109,7 +109,7 @@ describe('M9.1 MediaLibraryPage', () => {
     });
     vi.stubGlobal('crypto', { randomUUID: () => '123e4567-e89b-42d3-a456-426614174000' });
     render(<MemoryRouter initialEntries={['/media']}><App clientOverride={harness.client} /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText(/trusted byte inspection is deferred/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/staged and promoting assets retain browser-reported intake values/i)).toBeInTheDocument());
     expect(screen.getAllByText(/reported MIME type/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/reported file size/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/reported dimensions/i).length).toBeGreaterThanOrEqual(1);
@@ -125,6 +125,22 @@ describe('M9.1 MediaLibraryPage', () => {
     expect(registrationCalls).toBe(2);
     retryDeferred.resolve({ data: [{ ...stagedAsset, id: 'new-media' }], error: null });
     await waitFor(() => expect(screen.getByText(/staged and registered/i)).toBeInTheDocument());
+    vi.unstubAllGlobals();
+  });
+
+  it('requires confirmation before sending the staged asset ID for trusted promotion', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const harness = createMockSupabaseHarness({
+      initialSession: makeSession(OWNER_ID, 'owner@example.test'),
+      onAdminCheck: () => ({ data: [{ user_id: OWNER_ID }], error: null }),
+      onTableQuery: () => ({ data: [stagedAsset], error: null, count: 1 }),
+    });
+    render(<MemoryRouter initialEntries={['/media']}><App clientOverride={harness.client} /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole('button', { name: /promote private-cover.png/i })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /promote private-cover.png/i }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/publicly reachable/i));
+    expect(harness.spies.functionsInvoke).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 

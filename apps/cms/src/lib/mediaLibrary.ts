@@ -26,6 +26,7 @@ export interface CmsMediaAsset {
   readonly promoted_at: string | null;
   readonly archived_at: string | null;
   readonly deletion_requested_at: string | null;
+  readonly verified_at?: string | null;
 }
 
 export interface MediaLibraryFilterState {

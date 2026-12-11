@@ -17,6 +17,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 | [0009_add_save_project_draft_concurrency.sql](../supabase/migrations/0009_add_save_project_draft_concurrency.sql) | Optimistic-concurrency draft saving | `save_content_draft_checked()` owner-only wrapper verifying `p_expected_draft_revision_id` under `FOR UPDATE` before delegating to `save_content_draft` |
 | [0010_add_publish_snapshot_coordination.sql](../supabase/migrations/0010_add_publish_snapshot_coordination.sql) | Trusted publish lock & snapshot state | `public.portfolio_publish_state` singleton coordination table (owner `SELECT` RLS, zero direct writes), `acquire_snapshot_publish_lock()`, and `complete_snapshot_publish_lock()` (`service_role` only) |
 | [0011_add_skill_category_revision_memberships.sql](../supabase/migrations/0011_add_skill_category_revision_memberships.sql) | Versioned skill category memberships | `public.skill_category_revision_skills` (immutable per-revision ordered skill links with owner `SELECT` RLS and direct writes revoked), `save_skill_category_draft_checked()` atomic owner draft RPC, and atomic `skill_category_memberships` sync inside `publish_content_item()` |
+| [0014_add_trusted_media_promotion.sql](../supabase/migrations/0014_add_trusted_media_promotion.sql) | Trusted media promotion | `promoting` lease state, verified metadata, and service-role-only `reserve_media_promotion`, `complete_media_promotion`, and `fail_media_promotion` RPCs |
 
 ## 2. Schema & Integrity Guarantees
 
@@ -25,7 +26,7 @@ This document describes the **currently implemented** PostgreSQL 17 / Supabase s
 - **Immutable revision history:** `public.content_revisions` blocks `UPDATE` on payload/identity fields and blocks `DELETE` via `private.prevent_content_revision_mutation()`.
 - **Singleton & slug guarantees:** Unarchived singletons (`profile`, `site_settings`, `section_configuration`) are unique per type via `uq_content_items_singletons`; slugs enforce `^[a-z0-9]+(?:-[a-z0-9]+)*$`; `content_slug_redirects` rejects self-redirects, active published-slug aliasing, multi-hop cycles, and retired-slug reuse while conflicting redirects exist.
 - **Project stack labels:** `ProjectItem.stack: string[]` remains stored inside `project` JSONB payloads; `public.project_revision_skills` provides an optional normalized cross-reference without requiring every stack string to map to a global skill item.
-- **Recoverable media deletion state:** `public.media_assets` allows `'staged'`, `'public'`, `'archived'`, and `'pending_deletion'`, preserving `staging_object_path` and `public_object_path` until Storage object deletion succeeds (deferred to M9).
+- **Trusted promotion state:** `public.media_assets` adds `'promoting'` with a token-matched, server-controlled lease. The Edge Function verifies actual PNG/JPEG/WebP bytes, dimensions, size, and SHA-256 before a non-overwriting public upload; PDF promotion fails closed pending an approved parser/scanner. An ambiguous upload or completion failure remains `promoting` for safe reconciliation, while known pre-upload or verification failures return to `staged`.
 
 ## 3. Schema, Table, Storage & RPC Permission Matrix
 
@@ -104,3 +105,4 @@ Current pgTAP test suites under [supabase/tests/](../supabase/tests):
 5. `05_m7_4_draft_concurrency.sql` — `save_content_draft_checked()` owner/non-owner/anon privilege checks, stale-draft conflict (`40001`), relationship preservation, and public-read isolation.
 6. `06_m7_5_publishing_snapshots.sql` — `portfolio_publish_state` RLS/direct-write protection, `acquire_snapshot_publish_lock()` / `complete_snapshot_publish_lock()` privileges, lock conflict (`40001`), monotonic generation, and token check.
 7. `07_m8_2_skills_memberships.sql` — `skill_category_revision_skills` RLS/immutability/direct-write protection, `save_skill_category_draft_checked()` owner grants/concurrency/duplicate-guard, atomic `publish_content_item()` membership sync, and draft membership isolation from `get_published_skill_category_memberships()`.
+8. `09_m9_2_media_promotion.sql` — `promoting` lifecycle shape and service-role-only trusted promotion RPC privileges.

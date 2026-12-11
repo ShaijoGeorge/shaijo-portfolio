@@ -39,6 +39,7 @@ export const CONTENT_TYPE_LABELS: Readonly<Record<CmsContentType, string>> = {
 export const MEDIA_STATUSES = [
   'public',
   'staged',
+  'promoting',
   'archived',
   'pending_deletion',
 ] as const;
@@ -48,6 +49,7 @@ export type CmsMediaStatus = (typeof MEDIA_STATUSES)[number];
 export const MEDIA_STATUS_LABELS: Readonly<Record<CmsMediaStatus, string>> = {
   public: 'Promoted Public',
   staged: 'Private Staged',
+  promoting: 'Promotion in progress',
   archived: 'Archived',
   pending_deletion: 'Pending Deletion',
 };

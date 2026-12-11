@@ -71,6 +71,7 @@ function MetricCard({
 const MEDIA_BADGE_LABELS: Readonly<Record<CmsMediaStatus, string>> = {
   public: 'Public',
   staged: 'Staged',
+  promoting: 'Promoting',
   archived: 'Archived',
   pending_deletion: 'Pending deletion',
 };
