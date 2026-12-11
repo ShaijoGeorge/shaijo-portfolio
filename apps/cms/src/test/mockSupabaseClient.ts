@@ -69,6 +69,18 @@ export interface MockFunctionInvokeResult {
   error: { message: string; context?: unknown } | null;
 }
 
+export interface MockStorageUploadRequest {
+  bucket: string;
+  path: string;
+  file: File | Blob | ArrayBuffer | ArrayBufferView | string;
+  options?: { contentType?: string; upsert?: boolean };
+}
+
+export interface MockStorageUploadResult {
+  data: { path: string } | null;
+  error: { message: string; statusCode?: string } | null;
+}
+
 export interface MockSupabaseHarness {
   client: CmsSupabaseClient;
   emitAuthEvent: (event: AuthChangeEvent, session: Session | null) => void;
@@ -86,6 +98,8 @@ export interface MockSupabaseHarness {
     limit: ReturnType<typeof vi.fn>;
     rpc: ReturnType<typeof vi.fn>;
     functionsInvoke: ReturnType<typeof vi.fn>;
+    storageFrom: ReturnType<typeof vi.fn>;
+    storageUpload: ReturnType<typeof vi.fn>;
   };
 }
 
@@ -104,6 +118,9 @@ export function createMockSupabaseHarness(options?: {
     fnName: string,
     invokeOptions?: { body?: unknown },
   ) => Promise<MockFunctionInvokeResult> | MockFunctionInvokeResult;
+  onStorageUpload?: (
+    request: MockStorageUploadRequest,
+  ) => Promise<MockStorageUploadResult> | MockStorageUploadResult;
 }): MockSupabaseHarness {
   let currentSession: Session | null = options?.initialSession ?? null;
   const listeners = new Set<(event: AuthChangeEvent, session: Session | null) => void>();
@@ -259,6 +276,27 @@ export function createMockSupabaseHarness(options?: {
     },
   );
 
+  const storageUpload = vi.fn(
+    async (
+      bucket: string,
+      path: string,
+      file: File | Blob | ArrayBuffer | ArrayBufferView | string,
+      uploadOptions?: { contentType?: string; upsert?: boolean },
+    ) => {
+      if (options?.onStorageUpload) {
+        return await options.onStorageUpload({ bucket, path, file, options: uploadOptions });
+      }
+      return { data: { path }, error: null };
+    },
+  );
+  const storageFrom = vi.fn((bucket: string) => ({
+    upload: (
+      path: string,
+      file: File | Blob | ArrayBuffer | ArrayBufferView | string,
+      uploadOptions?: { contentType?: string; upsert?: boolean },
+    ) => storageUpload(bucket, path, file, uploadOptions),
+  }));
+
   const client = {
     auth: {
       getSession,
@@ -272,6 +310,9 @@ export function createMockSupabaseHarness(options?: {
     rpc,
     functions: {
       invoke: functionsInvoke,
+    },
+    storage: {
+      from: storageFrom,
     },
   } as unknown as CmsSupabaseClient;
 
@@ -292,6 +333,8 @@ export function createMockSupabaseHarness(options?: {
       limit,
       rpc,
       functionsInvoke,
+      storageFrom,
+      storageUpload,
     },
   };
 }

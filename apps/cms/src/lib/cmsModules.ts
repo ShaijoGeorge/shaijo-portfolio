@@ -96,7 +96,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'studio',
     shortDescription: 'Private staging library, metadata curation, and controlled public promotion.',
     plannedMilestone: 'M9',
-    plannedSummary: 'Planned in M9 (Private staging uploads, MIME/dimension checks, and trusted public promotion).',
+    plannedSummary: 'Active in M9.1 for owner-only private staging uploads, media listing, and staged metadata curation. Promotion and deletion remain deferred.',
     relatedContentTypes: [],
   },
   {
@@ -144,6 +144,7 @@ export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODUL
     mod.key !== 'skills' &&
     mod.key !== 'education' &&
     mod.key !== 'certifications' &&
+    mod.key !== 'media' &&
     mod.key !== 'navigation' &&
     mod.key !== 'settings',
 );
