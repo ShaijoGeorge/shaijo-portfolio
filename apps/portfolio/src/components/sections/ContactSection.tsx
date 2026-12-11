@@ -5,6 +5,7 @@ import type {
 } from '../../types/portfolio';
 import { ActionLinkControl } from '../common/ActionLinkControl';
 import { PortfolioIcon } from '../icons/PortfolioIcon';
+import { isSafeUrl } from '../../lib/validatePortfolio';
 
 export interface ContactSectionProps {
   data: PublishedPortfolioData;
@@ -15,7 +16,7 @@ export function ContactSection({ data, config }: ContactSectionProps) {
   const { contactLinks, profile } = data;
 
   const visibleLinks = [...contactLinks]
-    .filter((link) => link.enabled)
+    .filter((link) => link.enabled && isSafeUrl(link.url, { allowMailto: true, allowTel: true }))
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
   return (

@@ -1,12 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { mockPortfolioData } from '../../../apps/portfolio/src/data/mockPortfolio';
-import type { ArticleItem, ProjectItem, PublishedPortfolioData } from '../src/types';
+import type {
+  ArticleItem,
+  CertificationItem,
+  EducationItem,
+  ExperienceItem,
+  ProjectItem,
+  PublishedPortfolioData,
+  SkillCategoryItem,
+  SkillItem,
+} from '../src/types';
 import {
   getOrderedEnabledSections,
   isSafeUrl,
   PortfolioValidationError,
+  validateCertificationItem,
+  validateContactLink,
+  validateEducationItem,
+  validateExperienceItem,
+  validateNavigationItem,
   validatePortfolioData,
+  validateProfileContent,
   validateProjectItem,
+  validateSiteSettings,
+  validateSkillCategoryItem,
+  validateSkillItem,
+  validateSocialLink,
 } from '../src/validate';
 
 function cloneMockData(): PublishedPortfolioData {
@@ -41,12 +60,19 @@ describe('isSafeUrl', () => {
     expect(isSafeUrl('/assets/me1.webp', { allowRelative: true })).toBe(true);
     expect(isSafeUrl('/projects/simplifythem', { allowRelative: true })).toBe(true);
     expect(isSafeUrl('mailto:contact@example.com', { allowMailto: true })).toBe(true);
+    expect(isSafeUrl('tel:+91-98765-43210', { allowTel: true })).toBe(true);
   });
 
   it('rejects https URLs containing embedded username or password credentials', () => {
     expect(isSafeUrl('https://user:pass@example.com')).toBe(false);
     expect(isSafeUrl('https://token@example.com/path')).toBe(false);
     expect(isSafeUrl('https://:pass@example.com')).toBe(false);
+  });
+
+  it('limits phone links to the explicitly enabled tel scheme', () => {
+    expect(isSafeUrl('tel:+91-98765-43210')).toBe(false);
+    expect(isSafeUrl('tel:+91-98765-43210', { allowTel: true })).toBe(true);
+    expect(isSafeUrl('tel:alert(1)', { allowTel: true })).toBe(false);
   });
 
   it('rejects backslashes anywhere in relative or absolute paths', () => {
@@ -422,5 +448,337 @@ describe('validateProjectItem', () => {
     invalidProject.slug = 'Invalid Slug';
     invalidProject.extraKey = 'nope';
     expect(() => validateProjectItem(invalidProject)).toThrowError(PortfolioValidationError);
+  });
+});
+
+describe('validateExperienceItem', () => {
+  it('validates a standalone experience record and rejects current-role endDate or extra keys', () => {
+    const validExp: ExperienceItem = structuredClone(mockPortfolioData.experience[0]);
+    expect(validateExperienceItem(validExp)).toEqual(validExp);
+
+    const badCurrent = {
+      ...structuredClone(validExp),
+      isCurrent: true,
+      endDate: '2026-10',
+    };
+    expect(() => validateExperienceItem(badCurrent)).toThrowError(/endDate must be omitted/i);
+
+    const extraKeyExp = {
+      ...structuredClone(validExp),
+      secretSalary: '100',
+    };
+    expect(() => validateExperienceItem(extraKeyExp)).toThrowError(PortfolioValidationError);
+  });
+});
+
+describe('validateSkillItem & validateSkillCategoryItem', () => {
+  it('validates individual SkillItem and SkillCategoryItem records strictly', () => {
+    const validSkill: SkillItem = structuredClone(mockPortfolioData.skillCategories[0].skills[0]);
+    expect(validateSkillItem(validSkill)).toEqual(validSkill);
+
+    expect(() =>
+      validateSkillItem({
+        ...validSkill,
+        proficiencyLabel: '   ',
+      }),
+    ).toThrowError(/proficiencyLabel/);
+
+    expect(() =>
+      validateSkillItem({
+        ...validSkill,
+        extraField: 'nope',
+      }),
+    ).toThrowError(/extraField/);
+
+    const validCategory: SkillCategoryItem = structuredClone(mockPortfolioData.skillCategories[0]);
+    expect(validateSkillCategoryItem(validCategory)).toEqual(validCategory);
+
+    expect(() =>
+      validateSkillCategoryItem({
+        ...validCategory,
+        skills: [],
+      }),
+    ).toThrowError(/skills must be non-empty/);
+
+    expect(() =>
+      validateSkillCategoryItem({
+        ...validCategory,
+        draftSkillIds: ['x'],
+      }),
+    ).toThrowError(/draftSkillIds/);
+  });
+});
+
+describe('validateEducationItem & validateCertificationItem', () => {
+  it('validates standalone EducationItem and CertificationItem records strictly', () => {
+    const validEdu: EducationItem = structuredClone(mockPortfolioData.education[0]);
+    expect(validateEducationItem(validEdu)).toEqual(validEdu);
+
+    expect(() =>
+      validateEducationItem({
+        ...validEdu,
+        startDate: '2020',
+      }),
+    ).toThrowError(/startDate/);
+
+    expect(() =>
+      validateEducationItem({
+        ...validEdu,
+        gpa: '9.0',
+      }),
+    ).toThrowError(/gpa is not an allowed public property/);
+
+    const validCert: CertificationItem = structuredClone(mockPortfolioData.certifications[0]);
+    expect(validateCertificationItem(validCert)).toEqual(validCert);
+
+    expect(() =>
+      validateCertificationItem({
+        ...validCert,
+        credentialUrl: 'javascript:alert(1)',
+      }),
+    ).toThrowError(/credentialUrl/);
+
+    expect(() =>
+      validateCertificationItem({
+        ...validCert,
+        media: {
+          id: 'media-cert-1',
+          url: '/storage/v1/object/public/portfolio-public/certs/cert.webp',
+          altText: 'Verified certificate preview',
+        },
+      }),
+    ).not.toThrow();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// M8.4: Individual validators for profile, site_settings, navigation_item,
+// social_link, and contact_link
+// ---------------------------------------------------------------------------
+
+describe('validateProfileContent', () => {
+  it('accepts a complete valid profile payload', () => {
+    const valid = {
+      displayName: 'Shaijo George',
+      professionalTitle: 'Software Engineer',
+      headline: 'Full-Stack & Systems',
+      subheadline: 'Deterministic architectures',
+      resumeSummary: 'Building distributed systems.',
+      aboutHeading: 'About me',
+      aboutParagraphs: ['I build reliable, well-tested systems.'],
+      focusAreas: [{ id: 'fa-1', area: 'Backend', detail: 'Distributed state machines' }],
+      locationLabel: 'Kochi, India',
+      cvAsset: { id: 'cv-1', label: 'CV', generatedFallback: true },
+      heroCtas: [
+        {
+          id: 'cta-1',
+          label: 'Projects',
+          destinationType: 'anchor',
+          destination: '#projects',
+          variant: 'primary',
+          enabled: true,
+        },
+      ],
+    };
+    expect(() => validateProfileContent(valid)).not.toThrow();
+  });
+
+  it('rejects missing required text fields', () => {
+    expect(() => validateProfileContent({ displayName: '', professionalTitle: 'Eng' })).toThrowError(PortfolioValidationError);
+  });
+
+  it('rejects an unsafe heroCta destination', () => {
+    const payload = {
+      displayName: 'Shaijo George',
+      professionalTitle: 'Software Engineer',
+      headline: 'Full-Stack',
+      subheadline: 'Systems',
+      resumeSummary: 'Summary',
+      aboutHeading: 'About',
+      aboutParagraphs: ['Para'],
+      focusAreas: [],
+      locationLabel: 'Kochi',
+      cvAsset: { id: 'cv-1', label: 'CV', generatedFallback: true },
+      heroCtas: [
+        {
+          id: 'cta-1',
+          label: 'Evil',
+          destinationType: 'external',
+          destination: 'javascript:alert(1)',
+          variant: 'primary',
+          enabled: true,
+        },
+      ],
+    };
+    expect(() => validateProfileContent(payload)).toThrowError(/destination/);
+  });
+
+  it('rejects an unexpected extra key in the payload', () => {
+    const payload = {
+      displayName: 'Shaijo',
+      professionalTitle: 'Eng',
+      headline: 'H',
+      subheadline: 'S',
+      resumeSummary: 'R',
+      aboutHeading: 'A',
+      aboutParagraphs: ['P'],
+      focusAreas: [],
+      locationLabel: 'L',
+      cvAsset: { id: 'c', label: 'CV', generatedFallback: false },
+      heroCtas: [],
+      internalNotes: 'secret',
+    };
+    expect(() => validateProfileContent(payload)).toThrowError(/internalNotes is not an allowed/);
+  });
+});
+
+describe('validateSiteSettings', () => {
+  it('accepts a complete valid site settings payload', () => {
+    const valid = {
+      siteName: 'Shaijo George',
+      defaultSeoTitle: 'Shaijo George – Software Engineer',
+      defaultSeoDescription: 'Portfolio of a software engineer.',
+      canonicalBaseUrl: 'https://shaijogeorge.com',
+      footerTagline: 'Built cleanly.',
+      copyrightOwner: 'Shaijo George',
+    };
+    expect(() => validateSiteSettings(valid)).not.toThrow();
+  });
+
+  it('rejects an unsafe canonicalBaseUrl', () => {
+    expect(() =>
+      validateSiteSettings({
+        siteName: 'Site',
+        defaultSeoTitle: 'Title',
+        defaultSeoDescription: 'Desc',
+        canonicalBaseUrl: 'javascript:alert(1)',
+        footerTagline: 'Footer',
+        copyrightOwner: 'Owner',
+      }),
+    ).toThrowError(/canonicalBaseUrl/);
+  });
+
+  it('rejects empty required string fields', () => {
+    expect(() =>
+      validateSiteSettings({
+        siteName: '',
+        defaultSeoTitle: 'Title',
+        defaultSeoDescription: 'Desc',
+        footerTagline: 'Footer',
+        copyrightOwner: 'Owner',
+      }),
+    ).toThrowError(/siteName is required/);
+  });
+
+  it('rejects unexpected extra keys', () => {
+    expect(() =>
+      validateSiteSettings({
+        siteName: 'Site',
+        defaultSeoTitle: 'Title',
+        defaultSeoDescription: 'Desc',
+        footerTagline: 'Footer',
+        copyrightOwner: 'Owner',
+        secretApiKey: 'hidden',
+      }),
+    ).toThrowError(/secretApiKey is not an allowed/);
+  });
+});
+
+describe('validateNavigationItem', () => {
+  it('accepts valid anchor, internal, and external destinations', () => {
+    const base = { id: 'nav-1', openInNewTab: false, sortOrder: 0, enabled: true };
+    expect(() => validateNavigationItem({ ...base, label: 'Projects', destinationType: 'anchor', destination: '#projects' })).not.toThrow();
+    expect(() => validateNavigationItem({ ...base, label: 'Blog', destinationType: 'internal', destination: '/blog' })).not.toThrow();
+    expect(() => validateNavigationItem({ ...base, label: 'GitHub', destinationType: 'external', destination: 'https://github.com' })).not.toThrow();
+  });
+
+  it('rejects an unsafe external destination', () => {
+    expect(() =>
+      validateNavigationItem({ id: 'nav-1', label: 'Evil', destinationType: 'external', destination: 'javascript:alert(1)', openInNewTab: false, sortOrder: 0, enabled: true }),
+    ).toThrowError(/destination/);
+  });
+
+  it('rejects mailto: destination (not permitted for navigation_item)', () => {
+    expect(() =>
+      validateNavigationItem({ id: 'nav-1', label: 'Email', destinationType: 'external', destination: 'mailto:test@example.com', openInNewTab: false, sortOrder: 0, enabled: true }),
+    ).toThrowError(/destination/);
+  });
+
+  it('rejects a negative sortOrder', () => {
+    expect(() =>
+      validateNavigationItem({ id: 'nav-1', label: 'X', destinationType: 'anchor', destination: '#x', openInNewTab: false, sortOrder: -1, enabled: true }),
+    ).toThrowError(/sortOrder/);
+  });
+
+  it('rejects an unexpected extra key', () => {
+    expect(() =>
+      validateNavigationItem({ id: 'nav-1', label: 'X', destinationType: 'anchor', destination: '#x', openInNewTab: false, sortOrder: 0, enabled: true, internalTag: 'cms' }),
+    ).toThrowError(/internalTag is not an allowed/);
+  });
+});
+
+describe('validateSocialLink', () => {
+  it('accepts a valid HTTPS social link', () => {
+    expect(() =>
+      validateSocialLink({ id: 'sl-1', label: 'GitHub', platform: 'GitHub', url: 'https://github.com/shaijo', iconKey: 'github', sortOrder: 0, enabled: true }),
+    ).not.toThrow();
+  });
+
+  it('rejects mailto: (not permitted for social_link)', () => {
+    expect(() =>
+      validateSocialLink({ id: 'sl-1', label: 'Email', platform: 'Email', url: 'mailto:test@example.com', iconKey: 'mail', sortOrder: 0, enabled: true }),
+    ).toThrowError(/url.*unsafe or invalid/);
+  });
+
+  it('rejects tel: (not permitted for social_link)', () => {
+    expect(() =>
+      validateSocialLink({ id: 'sl-1', label: 'Phone', platform: 'Phone', url: 'tel:+919876543210', iconKey: 'globe', sortOrder: 0, enabled: true }),
+    ).toThrowError(/url.*unsafe or invalid/);
+  });
+
+  it('rejects an unlisted iconKey', () => {
+    expect(() =>
+      validateSocialLink({ id: 'sl-1', label: 'X', platform: 'X', url: 'https://x.com', iconKey: 'x-logo', sortOrder: 0, enabled: true }),
+    ).toThrowError(/iconKey.*not allowlisted/);
+  });
+
+  it('rejects an empty platform', () => {
+    expect(() =>
+      validateSocialLink({ id: 'sl-1', label: 'X', platform: '', url: 'https://x.com', iconKey: 'globe', sortOrder: 0, enabled: true }),
+    ).toThrowError(/platform is required/);
+  });
+});
+
+describe('validateContactLink', () => {
+  it('accepts valid mailto:, tel:, and HTTPS contact links', () => {
+    expect(() =>
+      validateContactLink({ id: 'cl-1', label: 'Email', platform: 'Email', url: 'mailto:shaijo@example.com', iconKey: 'mail', sortOrder: 0, enabled: true }),
+    ).not.toThrow();
+
+    expect(() =>
+      validateContactLink({ id: 'cl-2', label: 'Phone', platform: 'Phone', url: 'tel:+91-98765-43210', iconKey: 'globe', sortOrder: 1, enabled: true }),
+    ).not.toThrow();
+
+    expect(() =>
+      validateContactLink({ id: 'cl-3', label: 'LinkedIn', platform: 'LinkedIn', url: 'https://linkedin.com/in/shaijo', iconKey: 'linkedin', sortOrder: 2, enabled: true }),
+    ).not.toThrow();
+  });
+
+  it('rejects javascript: even in contact_link', () => {
+    expect(() =>
+      validateContactLink({ id: 'cl-1', label: 'Evil', platform: 'Evil', url: 'javascript:alert(1)', iconKey: 'mail', sortOrder: 0, enabled: true }),
+    ).toThrowError(/url.*unsafe or invalid/);
+  });
+
+  it('rejects a malformed tel: payload (XSS attempt)', () => {
+    expect(() =>
+      validateContactLink({ id: 'cl-1', label: 'Bad', platform: 'Bad', url: 'tel:alert(1)', iconKey: 'globe', sortOrder: 0, enabled: true }),
+    ).toThrowError(/url.*unsafe or invalid/);
+  });
+
+  it('rejects a non-boolean enabled field', () => {
+    expect(() =>
+      validateContactLink({ id: 'cl-1', label: 'Email', platform: 'Email', url: 'mailto:x@example.com', iconKey: 'mail', sortOrder: 0, enabled: 'true' }),
+    ).toThrowError(/enabled must be boolean/);
   });
 });

@@ -53,7 +53,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Timeline roles, employment periods, highlights, and stack metadata.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Remaining CMS content modules using the verified M7 revision workflow).',
+    plannedSummary: 'Active in M8.1 (listing, draft editing, revision history, private preview, ordering, and trusted snapshot publishing).',
     relatedContentTypes: ['experience'],
   },
   {
@@ -61,9 +61,10 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     label: 'Skills',
     path: '/skills',
     group: 'content',
-    shortDescription: 'Skill categories, individual skills, ordering, and project-skill links.',
+    shortDescription: 'Skill categories, individual skills, ordering, and category memberships.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Skills and categories management including category memberships).',
+    plannedSummary:
+      'Active in M8.2 (Skill Categories, individual Skills, versioned draft/published category memberships, revision history, private preview, and trusted publishing).',
     relatedContentTypes: ['skill_category', 'skill'],
   },
   {
@@ -73,7 +74,8 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Academic qualifications, institutions, periods, and ordering.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Education draft editing, ordering, and publishing controls).',
+    plannedSummary:
+      'Active in M8.3 (listing, draft editing, revision history, private preview, ordering, and trusted snapshot publishing).',
     relatedContentTypes: ['education'],
   },
   {
@@ -83,7 +85,8 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'content',
     shortDescription: 'Verified credentials, issuers, dates, and optional certificate media.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Certifications editing, credential links, and visibility controls).',
+    plannedSummary:
+      'Active in M8.3 (listing, draft editing, revision history, read-only media metadata preservation, private preview, and trusted publishing).',
     relatedContentTypes: ['certification'],
   },
   {
@@ -113,7 +116,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'studio',
     shortDescription: 'Header navigation items, social links, and owner-approved contact channels.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Navigation destinations, social profiles, and contact link management).',
+    plannedSummary: 'Active in M8.4 (draft revisions for navigation destinations, social profiles, and contact links).',
     relatedContentTypes: ['navigation_item', 'social_link', 'contact_link'],
   },
   {
@@ -123,7 +126,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'studio',
     shortDescription: 'Profile identity, SEO defaults, CV asset configuration, and site metadata.',
     plannedMilestone: 'M8',
-    plannedSummary: 'Planned in M8 (Profile/About copy, site settings, SEO metadata, and CV publishing configuration).',
+    plannedSummary: 'Active in M8.4 (profile identity, site settings, SEO metadata, and CV configuration).',
     relatedContentTypes: ['profile', 'site_settings'],
   },
 ] as const;
@@ -134,7 +137,15 @@ export const CMS_MODULE_BY_KEY: Readonly<Record<CmsModuleKey, CmsModuleDefinitio
   >;
 
 export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODULES.filter(
-  (mod) => mod.key !== 'dashboard' && mod.key !== 'projects',
+  (mod) =>
+    mod.key !== 'dashboard' &&
+    mod.key !== 'projects' &&
+    mod.key !== 'experience' &&
+    mod.key !== 'skills' &&
+    mod.key !== 'education' &&
+    mod.key !== 'certifications' &&
+    mod.key !== 'navigation' &&
+    mod.key !== 'settings',
 );
 
 export function getCmsModuleByPath(pathname: string): CmsModuleDefinition | null {

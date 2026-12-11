@@ -5,7 +5,17 @@ import {
   buildSnapshotManifest,
   computeSha256Hex,
   serializePublishedSnapshot,
+  validateCertificationItem,
+  validateContactLink,
+  validateEducationItem,
+  validateExperienceItem,
+  validateNavigationItem,
+  validateProfileContent,
   validateProjectItem,
+  validateSiteSettings,
+  validateSkillCategoryItem,
+  validateSkillItem,
+  validateSocialLink,
   IMMUTABLE_SNAPSHOT_CACHE_CONTROL,
   LATEST_MANIFEST_OBJECT_PATH,
   MANIFEST_CACHE_CONTROL,
@@ -140,6 +150,19 @@ export interface StorageObjectBucketLike {
 export interface SupabaseQueryBuilderLike {
   select(columns: string): SupabaseQueryBuilderLike;
   eq(column: string, value: unknown): SupabaseQueryBuilderLike;
+  in?(column: string, values: readonly unknown[]): SupabaseQueryBuilderLike;
+  order?(
+    column: string,
+    options?: { readonly ascending?: boolean },
+  ): SupabaseQueryBuilderLike &
+    PromiseLike<{
+      data: Record<string, unknown>[] | null;
+      error: SupabaseErrorLike | null;
+    }>;
+  then?: PromiseLike<{
+    data: Record<string, unknown>[] | null;
+    error: SupabaseErrorLike | null;
+  }>['then'];
   maybeSingle(): Promise<{
     data: Record<string, unknown> | null;
     error: SupabaseErrorLike | null;
@@ -191,6 +214,31 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const DEFAULT_ALLOWED_ORIGINS = ['http://localhost:5174', 'http://127.0.0.1:5174'] as const;
 const LOCK_TTL_SECONDS = 45;
 const DEPLOY_HOOK_TIMEOUT_MS = 10000;
+const PUBLISHABLE_CONTENT_TYPES = new Set([
+  'project',
+  'experience',
+  'skill',
+  'skill_category',
+  'education',
+  'certification',
+  'profile',
+  'site_settings',
+  'navigation_item',
+  'social_link',
+  'contact_link',
+] as const);
+type PublishableContentType =
+  | 'project'
+  | 'experience'
+  | 'skill'
+  | 'skill_category'
+  | 'education'
+  | 'certification'
+  | 'profile'
+  | 'site_settings'
+  | 'navigation_item'
+  | 'social_link'
+  | 'contact_link';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -423,6 +471,28 @@ function isValidHttpsHookUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+async function findCrossCategorySkillConflicts(
+  serviceClient: SupabaseClientLike,
+  categoryItemId: string,
+  memberSkillIds: readonly string[],
+): Promise<readonly string[]> {
+  const { data: pubMembershipsData, error: pubMemErr } = await serviceClient.rpc(
+    'get_published_skill_category_memberships',
+  );
+  if (pubMemErr) {
+    throw new Error(
+      pubMemErr.message ?? 'Unable to verify cross-category skill uniqueness.',
+    );
+  }
+  const conflicting = rowsArray<PublishedSkillCategoryMembershipRpcRow>(pubMembershipsData)
+    .filter(
+      (m) =>
+        m.category_item_id !== categoryItemId && memberSkillIds.includes(m.skill_item_id),
+    )
+    .map((m) => m.skill_item_id);
+  return [...new Set(conflicting)];
 }
 
 async function fetchPublishedRpcDataset(
@@ -666,20 +736,26 @@ export function createPublishPortfolioHandler(
         );
       }
 
-      if (!itemRow || itemRow.content_type !== 'project') {
+      if (!itemRow || !PUBLISHABLE_CONTENT_TYPES.has(String(itemRow.content_type) as PublishableContentType)) {
         return jsonResponse(
           404,
           {
             ...result,
             stages: {
               ...result.stages,
-              database: { ok: false, status: 'failed', detail: 'Target project item was not found.' },
+              database: {
+                ok: false,
+                status: 'failed',
+                detail: 'Target publishable content item was not found.',
+              },
             },
-            message: 'Project not found.',
+            message: 'Publishable content item not found.',
           },
           corsHeaders,
         );
       }
+
+      const targetContentType = itemRow.content_type as PublishableContentType;
 
       if (itemRow.archived_at !== null) {
         return jsonResponse(
@@ -692,11 +768,11 @@ export function createPublishPortfolioHandler(
               database: {
                 ok: false,
                 status: 'failed',
-                detail: 'Archived projects cannot be published or toggled.',
+                detail: `Archived ${targetContentType} items cannot be published or toggled.`,
               },
             },
-            message: 'Archived project rejected.',
-            issues: ['Archived projects cannot be modified by publishing workflows.'],
+            message: `Archived ${targetContentType} item rejected.`,
+            issues: ['Archived items cannot be modified by publishing workflows.'],
           },
           corsHeaders,
         );
@@ -776,13 +852,214 @@ export function createPublishPortfolioHandler(
           const cleanPayload = Object.fromEntries(
             Object.entries(rawPayload).filter(([, value]) => value !== null && value !== undefined),
           );
-          validateProjectItem({
-            ...cleanPayload,
-            id: String(itemRow.id),
-            slug: String(itemRow.draft_slug ?? ''),
-            sortOrder:
-              typeof itemRow.draft_sort_order === 'number' ? itemRow.draft_sort_order : -1,
-          });
+          const sortOrderValue =
+            typeof itemRow.draft_sort_order === 'number' ? itemRow.draft_sort_order : -1;
+
+          if (targetContentType === 'project') {
+            validateProjectItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              slug: String(itemRow.draft_slug ?? ''),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'experience') {
+            validateExperienceItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'education') {
+            validateEducationItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'certification') {
+            validateCertificationItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'skill') {
+            validateSkillItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'skill_category') {
+            const revLinksBuilder = serviceClient
+              .from('skill_category_revision_skills')
+              .select('skill_item_id, sort_order')
+              .eq('category_revision_id', reqPayload.expectedRevisionId);
+            const revLinksRes = revLinksBuilder.order
+              ? await revLinksBuilder.order('sort_order', { ascending: true })
+              : await (revLinksBuilder as unknown as PromiseLike<{
+                  data: Record<string, unknown>[] | null;
+                  error: SupabaseErrorLike | null;
+                }>);
+
+            if (revLinksRes.error) {
+              throw new Error(
+                revLinksRes.error.message ??
+                  'Unable to verify skill category revision memberships before publishing.',
+              );
+            }
+
+            const memberLinks = [...(revLinksRes.data ?? [])].sort(
+              (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0),
+            );
+
+            if (memberLinks.length === 0) {
+              throw new PortfolioValidationError([
+                'Skill category must include at least one assigned skill before publishing.',
+              ]);
+            }
+
+            const memberSkillIds = memberLinks.map((row) => String(row.skill_item_id));
+            const skillsQueryBuilder = serviceClient
+              .from('content_items')
+              .select(
+                'id, content_type, archived_at, published_revision_id, published_is_enabled, draft_sort_order, published_sort_order',
+              );
+            const skillItemsRes = skillsQueryBuilder.in
+              ? await (skillsQueryBuilder.in('id', memberSkillIds) as unknown as PromiseLike<{
+                  data: Record<string, unknown>[] | null;
+                  error: SupabaseErrorLike | null;
+                }>)
+              : await (skillsQueryBuilder as unknown as PromiseLike<{
+                  data: Record<string, unknown>[] | null;
+                  error: SupabaseErrorLike | null;
+                }>);
+
+            if (skillItemsRes.error) {
+              throw new Error(
+                skillItemsRes.error.message ??
+                  'Unable to load referenced member skills before publishing category.',
+              );
+            }
+
+            const skillItemById = new Map(
+              (skillItemsRes.data ?? []).map((row) => [String(row.id), row]),
+            );
+            const memberIssues: string[] = [];
+            const publishedRevIds: string[] = [];
+
+            for (const skillId of memberSkillIds) {
+              const skItem = skillItemById.get(skillId);
+              if (!skItem || skItem.content_type !== 'skill') {
+                memberIssues.push(`Assigned skill "${skillId}" does not exist as a skill item.`);
+                continue;
+              }
+              if (skItem.archived_at !== null) {
+                memberIssues.push(`Assigned skill "${skillId}" is archived and cannot be published.`);
+                continue;
+              }
+              if (!skItem.published_revision_id) {
+                memberIssues.push(
+                  `Assigned skill "${skillId}" must be published before publishing this category.`,
+                );
+                continue;
+              }
+              if (skItem.published_is_enabled !== true) {
+                memberIssues.push(
+                  `Assigned skill "${skillId}" is currently hidden from public snapshots.`,
+                );
+                continue;
+              }
+              publishedRevIds.push(String(skItem.published_revision_id));
+            }
+
+            if (memberIssues.length > 0) {
+              throw new PortfolioValidationError(memberIssues);
+            }
+
+            const revPayloadsBuilder = serviceClient
+              .from('content_revisions')
+              .select('id, schema_version, payload');
+            const skillRevsRes = revPayloadsBuilder.in
+              ? await (revPayloadsBuilder.in('id', publishedRevIds) as unknown as PromiseLike<{
+                  data: Record<string, unknown>[] | null;
+                  error: SupabaseErrorLike | null;
+                }>)
+              : await (revPayloadsBuilder as unknown as PromiseLike<{
+                  data: Record<string, unknown>[] | null;
+                  error: SupabaseErrorLike | null;
+                }>);
+
+            if (skillRevsRes.error) {
+              throw new Error(
+                skillRevsRes.error.message ??
+                  'Unable to validate published member skill payloads before publishing category.',
+              );
+            }
+
+            const revPayloadById = new Map(
+              (skillRevsRes.data ?? []).map((row) => [String(row.id), row]),
+            );
+
+            const resolvedCategorySkills = memberLinks.map((link, idx) => {
+              const skillId = String(link.skill_item_id);
+              const skItem = skillItemById.get(skillId)!;
+              const rev = revPayloadById.get(String(skItem.published_revision_id));
+              if (!rev || rev.schema_version !== PORTFOLIO_SCHEMA_VERSION || !isPlainRecord(rev.payload)) {
+                throw new PortfolioValidationError([
+                  `Published revision for member skill "${skillId}" is missing or malformed.`,
+                ]);
+              }
+              const cleanSkillPayload = Object.fromEntries(
+                Object.entries(rev.payload).filter(([, val]) => val !== null && val !== undefined),
+              );
+              return validateSkillItem({
+                ...cleanSkillPayload,
+                id: skillId,
+                sortOrder: idx,
+              });
+            });
+
+            if (itemRow.draft_is_enabled === true) {
+              const dupIds = await findCrossCategorySkillConflicts(
+                serviceClient,
+                reqPayload.contentItemId,
+                memberSkillIds,
+              );
+              if (dupIds.length > 0) {
+                throw new PortfolioValidationError([
+                  `Skill(s) ${dupIds.join(', ')} already belong to another published visible category. Canonical snapshot validation requires unique Skill IDs across simultaneously published categories.`,
+                ]);
+              }
+            }
+
+            validateSkillCategoryItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+              skills: resolvedCategorySkills,
+            });
+          } else if (targetContentType === 'profile') {
+            // Singleton: id is not stored in the revision payload, only the content shape.
+            validateProfileContent(cleanPayload);
+          } else if (targetContentType === 'site_settings') {
+            // Singleton: id is not stored in the revision payload, only the content shape.
+            validateSiteSettings(cleanPayload);
+          } else if (targetContentType === 'navigation_item') {
+            validateNavigationItem({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'social_link') {
+            validateSocialLink({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          } else if (targetContentType === 'contact_link') {
+            validateContactLink({
+              ...cleanPayload,
+              id: String(itemRow.id),
+              sortOrder: sortOrderValue,
+            });
+          }
         } catch (err) {
           const issues = extractIssues(err);
           return jsonResponse(
@@ -795,7 +1072,7 @@ export function createPublishPortfolioHandler(
                 database: {
                   ok: false,
                   status: 'failed',
-                  detail: 'Draft failed canonical @shaijo-portfolio/content-schema project validation.',
+                  detail: `Draft failed canonical @shaijo-portfolio/content-schema ${targetContentType} validation.`,
                 },
               },
               message: 'Draft failed validation before publishing.',
@@ -821,43 +1098,137 @@ export function createPublishPortfolioHandler(
                 database: {
                   ok: false,
                   status: 'failed',
-                  detail: 'Project has not been published yet; visibility toggle requires an active published revision.',
+                  detail: `${targetContentType} item has not been published yet; visibility toggle requires an active published revision.`,
                 },
               },
-              message: 'Cannot change public visibility for an unpublished project.',
-              issues: ['Publish the project first before changing public visibility.'],
+              message: `Cannot change public visibility for an unpublished ${targetContentType} item.`,
+              issues: ['Publish a draft revision first before changing public visibility.'],
             },
             corsHeaders,
           );
         }
 
-        const { data: pubProjectsData, error: pubProjectsErr } = await serviceClient.rpc(
-          'get_published_content',
-          { p_content_type: 'project' },
-        );
-        if (pubProjectsErr) {
-          return jsonResponse(
-            500,
-            {
-              ...result,
-              stages: {
-                ...result.stages,
-                database: {
-                  ok: false,
-                  status: 'failed',
-                  detail: 'Unable to check remaining published projects count.',
-                },
-              },
-              message: 'Pre-flight check failed.',
-            },
-            corsHeaders,
+        if (targetContentType === 'project') {
+          const { data: pubProjectsData, error: pubProjectsErr } = await serviceClient.rpc(
+            'get_published_content',
+            { p_content_type: 'project' },
           );
+          if (pubProjectsErr) {
+            return jsonResponse(
+              500,
+              {
+                ...result,
+                stages: {
+                  ...result.stages,
+                  database: {
+                    ok: false,
+                    status: 'failed',
+                    detail: 'Unable to check remaining published projects count.',
+                  },
+                },
+                message: 'Pre-flight check failed.',
+              },
+              corsHeaders,
+            );
+          }
+
+          const remainingProjects = rowsArray<PublishedContentRpcRow>(pubProjectsData).filter(
+            (row) => row.id !== reqPayload.contentItemId,
+          );
+          if (remainingProjects.length === 0) {
+            return jsonResponse(
+              422,
+              {
+                ...result,
+                overallStatus: 'validation_failed',
+                stages: {
+                  ...result.stages,
+                  database: {
+                    ok: false,
+                    status: 'failed',
+                    detail:
+                      'At least one publicly visible project must remain published to keep the snapshot valid.',
+                  },
+                },
+                message: 'Cannot remove the last publicly visible project.',
+                issues: ['Published portfolio snapshots require at least one visible project.'],
+              },
+              corsHeaders,
+            );
+          }
         }
 
-        const remainingProjects = rowsArray<PublishedContentRpcRow>(pubProjectsData).filter(
-          (row) => row.id !== reqPayload.contentItemId,
-        );
-        if (remainingProjects.length === 0) {
+        if (targetContentType === 'skill') {
+          const { data: pubMembershipsData, error: pubMemErr } = await serviceClient.rpc(
+            'get_published_skill_category_memberships',
+          );
+          if (pubMemErr) {
+            return jsonResponse(
+              500,
+              {
+                ...result,
+                stages: {
+                  ...result.stages,
+                  database: {
+                    ok: false,
+                    status: 'failed',
+                    detail: 'Unable to check dependent published skill categories.',
+                  },
+                },
+                message: 'Pre-flight check failed.',
+              },
+              corsHeaders,
+            );
+          }
+
+          const memberships = rowsArray<PublishedSkillCategoryMembershipRpcRow>(pubMembershipsData);
+          const dependentCategories = new Set(
+            memberships
+              .filter((m) => m.skill_item_id === reqPayload.contentItemId)
+              .map((m) => m.category_item_id),
+          );
+
+          const emptiedCategories = [...dependentCategories].filter(
+            (catId) =>
+              !memberships.some(
+                (m) =>
+                  m.category_item_id === catId && m.skill_item_id !== reqPayload.contentItemId,
+              ),
+          );
+
+          if (emptiedCategories.length > 0) {
+            return jsonResponse(
+              422,
+              {
+                ...result,
+                overallStatus: 'validation_failed',
+                stages: {
+                  ...result.stages,
+                  database: {
+                    ok: false,
+                    status: 'failed',
+                    detail:
+                      'Cannot unpublish or hide a skill that is the sole remaining visible member of a published category.',
+                  },
+                },
+                message:
+                  'This skill is the only published visible member in a published category. Add another published skill to that category or hide/unpublish the category first.',
+                issues: [
+                  `Published category (${emptiedCategories.join(', ')}) cannot remain published with zero visible skills.`,
+                ],
+              },
+              corsHeaders,
+            );
+          }
+        }
+      }
+
+      if (
+        reqPayload.action === 'set_visibility' &&
+        reqPayload.isEnabled === true &&
+        targetContentType === 'skill_category'
+      ) {
+        if (!itemRow.published_revision_id) {
           return jsonResponse(
             422,
             {
@@ -869,11 +1240,133 @@ export function createPublishPortfolioHandler(
                   ok: false,
                   status: 'failed',
                   detail:
-                    'At least one publicly visible project must remain published to keep the snapshot valid.',
+                    'skill_category item has not been published yet; visibility toggle requires an active published revision.',
                 },
               },
-              message: 'Cannot remove the last publicly visible project.',
-              issues: ['Published portfolio snapshots require at least one visible project.'],
+              message: 'Cannot change public visibility for an unpublished skill_category item.',
+              issues: ['Publish a draft revision first before changing public visibility.'],
+            },
+            corsHeaders,
+          );
+        }
+
+        const catMembersBuilder = serviceClient
+          .from('skill_category_memberships')
+          .select('skill_item_id')
+          .eq('category_item_id', reqPayload.contentItemId);
+        const catMembersRes = await (catMembersBuilder as unknown as PromiseLike<{
+          data: Record<string, unknown>[] | null;
+          error: SupabaseErrorLike | null;
+        }>);
+
+        if (catMembersRes.error) {
+          return jsonResponse(
+            500,
+            {
+              ...result,
+              stages: {
+                ...result.stages,
+                database: {
+                  ok: false,
+                  status: 'failed',
+                  detail: 'Unable to check category memberships before enabling visibility.',
+                },
+              },
+              message: 'Pre-flight check failed.',
+            },
+            corsHeaders,
+          );
+        }
+
+        const catSkillIds = (catMembersRes.data ?? []).map((row) => String(row.skill_item_id));
+        if (catSkillIds.length === 0) {
+          return jsonResponse(
+            422,
+            {
+              ...result,
+              overallStatus: 'validation_failed',
+              stages: {
+                ...result.stages,
+                database: {
+                  ok: false,
+                  status: 'failed',
+                  detail: 'Cannot show a skill category with zero published member skills.',
+                },
+              },
+              message: 'Category has no assigned skills to display.',
+              issues: ['Assign and publish at least one skill before showing this category.'],
+            },
+            corsHeaders,
+          );
+        }
+
+        const skQuery = serviceClient
+          .from('content_items')
+          .select('id, archived_at, published_revision_id, published_is_enabled');
+        const skRes = skQuery.in
+          ? await (skQuery.in('id', catSkillIds) as unknown as PromiseLike<{
+              data: Record<string, unknown>[] | null;
+              error: SupabaseErrorLike | null;
+            }>)
+          : await (skQuery as unknown as PromiseLike<{
+              data: Record<string, unknown>[] | null;
+              error: SupabaseErrorLike | null;
+            }>);
+
+        const activeVisibleMemberCount = (skRes.data ?? []).filter(
+          (sk) =>
+            sk.archived_at === null &&
+            Boolean(sk.published_revision_id) &&
+            sk.published_is_enabled === true,
+        ).length;
+
+        if (activeVisibleMemberCount === 0) {
+          return jsonResponse(
+            422,
+            {
+              ...result,
+              overallStatus: 'validation_failed',
+              stages: {
+                ...result.stages,
+                database: {
+                  ok: false,
+                  status: 'failed',
+                  detail:
+                    'Cannot make category publicly visible because none of its member skills are published and visible.',
+                },
+              },
+              message: 'No published visible member skills belong to this category.',
+              issues: ['Publish and enable at least one member skill before showing this category.'],
+            },
+            corsHeaders,
+          );
+        }
+
+        const dupIds = await findCrossCategorySkillConflicts(
+          serviceClient,
+          reqPayload.contentItemId,
+          catSkillIds,
+        );
+        if (dupIds.length > 0) {
+          return jsonResponse(
+            422,
+            {
+              ...result,
+              overallStatus: 'validation_failed',
+              stages: {
+                ...result.stages,
+                database: {
+                  ok: false,
+                  status: 'failed',
+                  detail:
+                    'Cannot make category publicly visible while a member skill is active in another published category.',
+                },
+              },
+              message:
+                'Canonical snapshot validation requires unique Skill IDs across simultaneously published categories.',
+              issues: [
+                `Skill(s) ${dupIds.join(', ')} already belong to another published visible category.`,
+              ],
             },
             corsHeaders,
           );

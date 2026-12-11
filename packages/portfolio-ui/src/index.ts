@@ -1,9 +1,21 @@
 export {
+  CertificationsSection,
+  type CertificationsSectionProps,
+} from './components/CertificationsSection.tsx';
+export {
+  EducationSection,
+  type EducationSectionProps,
+} from './components/EducationSection.tsx';
+export {
   EzquelaDiagram,
 } from './components/diagrams/EzquelaDiagram.tsx';
 export {
   ParamparaDiagram,
 } from './components/diagrams/ParamparaDiagram.tsx';
+export {
+  ExperienceSection,
+  type ExperienceSectionProps,
+} from './components/ExperienceSection.tsx';
 export {
   FeaturedProjectPlate,
   type FeaturedProjectPlateProps,
@@ -27,3 +39,7 @@ export {
   type InternalLinkRenderProps,
   type SafeActionLinkProps,
 } from './components/SafeActionLink.tsx';
+export {
+  SkillsSection,
+  type SkillsSectionProps,
+} from './components/SkillsSection.tsx';

@@ -32,8 +32,21 @@ interface PendingConfirmationState {
 }
 
 export interface PublishWorkflowPanelProps {
-  readonly mode: 'project' | 'workspace';
+  readonly mode:
+    | 'project'
+    | 'experience'
+    | 'skill'
+    | 'skill_category'
+    | 'education'
+    | 'certification'
+    | 'profile'
+    | 'site_settings'
+    | 'navigation_item'
+    | 'social_link'
+    | 'contact_link'
+    | 'workspace';
   readonly client: CmsSupabaseClient;
+  readonly itemTitle?: string;
   readonly projectItem?: CmsProjectItemRow;
   readonly draftRevision?: CmsProjectRevisionRow | null;
   readonly publishedRevision?: CmsProjectRevisionRow | null;
@@ -105,6 +118,23 @@ function stageBadgeClass(ok: boolean, status?: string): string {
   return 'border-red-300 bg-red-50 text-red-900';
 }
 
+const ENTITY_MODE_LABELS: Record<
+  'project' | 'experience' | 'skill' | 'skill_category' | 'education' | 'certification' | 'profile' | 'site_settings' | 'navigation_item' | 'social_link' | 'contact_link',
+  string
+> = {
+  project: 'Project',
+  experience: 'Experience',
+  skill: 'Skill',
+  skill_category: 'Skill Category',
+  education: 'Education',
+  certification: 'Certification',
+  profile: 'Profile',
+  site_settings: 'Site Settings',
+  navigation_item: 'Navigation Item',
+  social_link: 'Social Link',
+  contact_link: 'Contact Link',
+};
+
 function deployStateLabel(status: PortfolioPublishStateRecord['last_deploy_status']): string {
   switch (status) {
     case 'requested':
@@ -123,6 +153,7 @@ function deployStateLabel(status: PortfolioPublishStateRecord['last_deploy_statu
 export function PublishWorkflowPanel({
   mode,
   client,
+  itemTitle,
   projectItem,
   publishedRevision,
   currentDraftRevisionId,
@@ -176,6 +207,8 @@ export function PublishWorkflowPanel({
     void loadPublishState();
   }, [loadPublishState]);
 
+  const isEntityMode = mode !== 'workspace';
+  const entityLabel = mode === 'workspace' ? 'Project' : ENTITY_MODE_LABELS[mode];
   const effectiveDraftRevisionId =
     currentDraftRevisionId ?? projectItem?.draft_revision_id ?? null;
   const isArchived = projectItem?.archived_at != null;
@@ -237,7 +270,7 @@ export function PublishWorkflowPanel({
   return (
     <section
       aria-labelledby={
-        mode === 'project' ? 'publish-workflow-heading' : 'workspace-snapshot-heading'
+        isEntityMode ? 'publish-workflow-heading' : 'workspace-snapshot-heading'
       }
       className="rounded-xl border border-border-strong bg-surface p-5 sm:p-6 shadow-xs space-y-4"
     >
@@ -249,15 +282,15 @@ export function PublishWorkflowPanel({
             Trusted Server-Side Snapshot Pipeline
           </p>
           <h2
-            id={mode === 'project' ? 'publish-workflow-heading' : 'workspace-snapshot-heading'}
+            id={isEntityMode ? 'publish-workflow-heading' : 'workspace-snapshot-heading'}
             className="font-display text-lg font-bold text-ink-primary"
           >
-            {mode === 'project'
+            {isEntityMode
               ? 'Publish & Snapshot Controls'
               : 'Published Snapshot & Manifest Status'}
           </h2>
           <p className="text-xs leading-relaxed text-ink-secondary">
-            {mode === 'project'
+            {isEntityMode
               ? 'Publishes only through the trusted publish-portfolio Edge Function, rebuilds and hashes the canonical snapshot JSON, updates manifests/latest.json, and optionally dispatches an asynchronous Vercel rebuild hook.'
               : 'Displays active committed Storage snapshot metadata and lets you reconcile the published snapshot directly from committed PostgreSQL state.'}
           </p>
@@ -354,8 +387,8 @@ export function PublishWorkflowPanel({
         </div>
       )}
 
-      {/* Per-project preconditions & warnings */}
-      {mode === 'project' && projectItem && (
+      {/* Per-item preconditions & warnings */}
+      {isEntityMode && projectItem && (
         <div className="space-y-2 text-xs">
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-light bg-paper px-3.5 py-2.5 text-ink-secondary">
             <span>
@@ -364,8 +397,12 @@ export function PublishWorkflowPanel({
                 {!isPublished
                   ? 'Draft Only (Not Published)'
                   : isPublishedVisible
-                    ? `Published Live (${projectItem.published_slug ?? '—'})`
-                    : `Published Hidden (${projectItem.published_slug ?? '—'})`}
+                    ? projectItem.published_slug
+                      ? `Published Live (${projectItem.published_slug})`
+                      : 'Published Live'
+                    : projectItem.published_slug
+                      ? `Published Hidden (${projectItem.published_slug})`
+                      : 'Published Hidden'}
               </strong>
             </span>
             <span aria-hidden="true">·</span>
@@ -403,7 +440,7 @@ export function PublishWorkflowPanel({
               <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 Existing draft has schema compatibility warnings; server-side publish will re-validate
-                strictly against canonical project rules.
+                strictly against canonical {entityLabel.toLowerCase()} rules.
               </span>
             </div>
           )}
@@ -412,7 +449,7 @@ export function PublishWorkflowPanel({
 
       {/* Primary Workflow Action Buttons */}
       <div className="flex flex-wrap items-center gap-2.5">
-        {mode === 'project' && projectItem && (
+        {isEntityMode && projectItem && (
           <>
             <button
               type="button"
@@ -421,7 +458,9 @@ export function PublishWorkflowPanel({
                 if (!effectiveDraftRevisionId) return;
                 startConfirmation({
                   action: 'publish',
-                  title: `Confirm publishing "${projectItem.draft_slug ?? projectItem.id}"`,
+                  title: `Confirm publishing "${
+                    itemTitle?.trim() || projectItem.draft_slug || projectItem.id
+                  }"`,
                   description: `Promotes immutable draft revision${
                     currentDraftRevisionNumber !== null
                       ? ` r${currentDraftRevisionNumber}`
@@ -456,11 +495,11 @@ export function PublishWorkflowPanel({
                     startConfirmation({
                       action: 'set_visibility',
                       title: isPublishedVisible
-                        ? 'Confirm hiding project from public portfolio'
-                        : 'Confirm making published project publicly visible',
+                        ? `Confirm hiding ${entityLabel.toLowerCase()} from public portfolio`
+                        : `Confirm making published ${entityLabel.toLowerCase()} publicly visible`,
                       description: isPublishedVisible
-                        ? 'Sets published_is_enabled = false while keeping your published pointer and draft history, then rebuilds the public snapshot without this project.'
-                        : 'Sets published_is_enabled = true and rebuilds the public snapshot with this project included.',
+                        ? `Sets published_is_enabled = false while keeping your published pointer and draft history, then rebuilds the public snapshot without this ${entityLabel.toLowerCase()} item.`
+                        : `Sets published_is_enabled = true and rebuilds the public snapshot with this ${entityLabel.toLowerCase()} item included.`,
                       confirmLabel: isPublishedVisible
                         ? 'Confirm Hide from Public'
                         : 'Confirm Make Publicly Visible',
@@ -492,10 +531,10 @@ export function PublishWorkflowPanel({
                   onClick={() =>
                     startConfirmation({
                       action: 'unpublish',
-                      title: 'Confirm unpublishing project',
+                      title: `Confirm unpublishing ${entityLabel.toLowerCase()}`,
                       description:
-                        'Clears published pointers for this project while preserving all drafts and revision history, then rebuilds the public snapshot without this project.',
-                      confirmLabel: 'Confirm Unpublish Project',
+                        `Clears published pointers for this ${entityLabel.toLowerCase()} item while preserving all drafts and revision history, then rebuilds the public snapshot without this item.`,
+                      confirmLabel: `Confirm Unpublish ${entityLabel}`,
                       request: {
                         action: 'unpublish',
                         contentItemId: projectItem.id,
@@ -505,7 +544,7 @@ export function PublishWorkflowPanel({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-900 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Globe aria-hidden="true" className="h-3.5 w-3.5" />
-                  Unpublish Project
+                  Unpublish {entityLabel}
                 </button>
               </>
             )}

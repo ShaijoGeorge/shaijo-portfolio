@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CmsShell } from '../components/layout/CmsShell';
+import { ArchiveRestoreControl } from '../components/common/ArchiveRestoreControl';
 import {
   ProjectRevisionHistoryPanel,
   type ProjectRevisionsLoadState,
@@ -810,6 +811,18 @@ export function ProjectsPage() {
                                 </button>
                               </div>
                             </div>
+                            {client && (
+                              <div className="mt-3 border-t border-border-light pt-3">
+                                <ArchiveRestoreControl
+                                  contentItemId={entry.item.id}
+                                  isArchived={Boolean(entry.item.archived_at)}
+                                  itemDescription={entry.displayTitle}
+                                  client={client}
+                                  onMutated={triggerReload}
+                                  onAuthInvalid={retryOwnerVerification}
+                                />
+                              </div>
+                            )}
                           </li>
                         );
                       })}

@@ -367,8 +367,15 @@ describe('CMS ProjectsPage (M7.3)', () => {
     const rowsRecent = within(screen.getByRole('table')).getAllByRole('row').slice(1);
     expect(rowsRecent[0]).toHaveTextContent('Alpha AI Workbench');
 
-    // Confirm zero mutation controls exist in Projects M7.3
-    const forbiddenLabels = /\b(add|create|edit|delete|upload|publish|restore|rollback)\b/i;
+    // Owner has Edit controls and Archive/Restore controls in M8.5
+    const editButtons = screen.getAllByRole('link', { name: /edit/i });
+    expect(editButtons.length).toBeGreaterThan(0);
+
+    const archiveButtons = screen.getAllByRole('button', { name: /archive/i });
+    expect(archiveButtons.length).toBeGreaterThan(0);
+
+    // But owner does NOT have physical delete, bulk operations, or media upload on this page
+    const forbiddenLabels = /\b(delete|upload|bulk)\b/i;
     for (const button of screen.getAllByRole('button')) {
       expect(button.textContent ?? '').not.toMatch(forbiddenLabels);
     }

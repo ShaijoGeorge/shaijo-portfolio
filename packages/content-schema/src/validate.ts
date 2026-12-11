@@ -11,11 +11,20 @@ import {
   SECTION_LAYOUT_VARIANTS,
   THEME_PRESETS,
   TYPOGRAPHY_PRESETS,
+  type CertificationItem,
+  type EducationItem,
+  type ExperienceItem,
+  type NavigationItem,
+  type ProfessionalLinkItem,
+  type ProfileContent,
   type ProjectItem,
   type PublishedPortfolioData,
   type SectionConfigEntry,
   type SectionConfiguration,
   type SectionKey,
+  type SiteSettings,
+  type SkillCategoryItem,
+  type SkillItem,
 } from './types.ts';
 
 export class PortfolioValidationError extends Error {
@@ -32,6 +41,7 @@ export interface SafeUrlOptions {
   allowRelative?: boolean;
   allowAnchor?: boolean;
   allowMailto?: boolean;
+  allowTel?: boolean;
 }
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -417,6 +427,16 @@ export function isSafeUrl(value: unknown, options: SafeUrlOptions = {}): value i
       return MAILTO_ADDRESS_PATTERN.test(parsed.pathname);
     }
 
+    if (options.allowTel && parsed.protocol === 'tel:') {
+      if (parsed.username !== '' || parsed.password !== '' || parsed.hostname !== '') {
+        return false;
+      }
+      if (parsed.search !== '' || parsed.hash !== '') {
+        return false;
+      }
+      return /^\+?[0-9().-]{3,}$/.test(parsed.pathname);
+    }
+
     return false;
   } catch {
     return false;
@@ -594,6 +614,235 @@ export function validateProjectItem(input: unknown): ProjectItem {
   }
 
   return input as ProjectItem;
+}
+
+function validateExperienceItemEntry(
+  exp: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenIds } = context;
+  if (!isRecord(exp)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(exp, EXPERIENCE_ALLOWED_KEYS, p, issues);
+  validateUniqueId(exp.id, seenIds, p, issues);
+  for (const field of ['roleTitle', 'company', 'location', 'periodLabel', 'summary'] as const) {
+    if (!isNonEmptyString(exp[field])) issues.push(`${p}.${field} is required`);
+  }
+  validateOptionalNonEmptyString(exp.employmentType, `${p}.employmentType`, issues);
+  validateOptionalDateString(exp.startDate, `${p}.startDate`, issues);
+  validateOptionalDateString(exp.endDate, `${p}.endDate`, issues);
+  if (exp.isCurrent === true && exp.endDate !== undefined) {
+    issues.push(`${p}.endDate must be omitted when isCurrent is true`);
+  }
+  if (typeof exp.isCurrent !== 'boolean') issues.push(`${p}.isCurrent must be boolean`);
+  validateStringArray(exp.highlights, `${p}.highlights`, issues, { minLength: 1 });
+  validateStringArray(exp.stack, `${p}.stack`, issues, { minLength: 1 });
+  validateNonNegativeInt(exp.sortOrder, `${p}.sortOrder`, issues);
+}
+
+export function validateExperienceItem(input: unknown): ExperienceItem {
+  const issues: string[] = [];
+  validateExperienceItemEntry(
+    input,
+    {
+      path: 'experience',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as ExperienceItem;
+}
+
+function validateSkillItemEntry(
+  sk: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: sp, seenIds } = context;
+  if (!isRecord(sk)) {
+    issues.push(`${sp} must be an object`);
+    return;
+  }
+  assertAllowedKeys(sk, SKILL_ALLOWED_KEYS, sp, issues);
+  validateUniqueId(sk.id, seenIds, sp, issues);
+  if (!isNonEmptyString(sk.name)) issues.push(`${sp}.name is required`);
+  validateOptionalNonEmptyString(sk.proficiencyLabel, `${sp}.proficiencyLabel`, issues);
+  validateNonNegativeInt(sk.sortOrder, `${sp}.sortOrder`, issues);
+}
+
+export function validateSkillItem(input: unknown): SkillItem {
+  const issues: string[] = [];
+  validateSkillItemEntry(
+    input,
+    {
+      path: 'skill',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as SkillItem;
+}
+
+function validateSkillCategoryItemEntry(
+  cat: unknown,
+  context: {
+    path: string;
+    seenCategoryIds: Set<string>;
+    seenSkillIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenCategoryIds, seenSkillIds } = context;
+  if (!isRecord(cat)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(cat, SKILL_CATEGORY_ALLOWED_KEYS, p, issues);
+  validateUniqueId(cat.id, seenCategoryIds, p, issues);
+  if (!isNonEmptyString(cat.name)) issues.push(`${p}.name is required`);
+  if (!isNonEmptyString(cat.description)) issues.push(`${p}.description is required`);
+  validateNonNegativeInt(cat.sortOrder, `${p}.sortOrder`, issues);
+  if (!Array.isArray(cat.skills) || cat.skills.length === 0) {
+    issues.push(`${p}.skills must be non-empty`);
+  } else {
+    cat.skills.forEach((sk, sIdx) => {
+      validateSkillItemEntry(
+        sk,
+        {
+          path: `${p}.skills[${sIdx}]`,
+          seenIds: seenSkillIds,
+        },
+        issues,
+      );
+    });
+  }
+}
+
+export function validateSkillCategoryItem(input: unknown): SkillCategoryItem {
+  const issues: string[] = [];
+  validateSkillCategoryItemEntry(
+    input,
+    {
+      path: 'skillCategory',
+      seenCategoryIds: new Set<string>(),
+      seenSkillIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as SkillCategoryItem;
+}
+
+function validateEducationItemEntry(
+  edu: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenIds } = context;
+  if (!isRecord(edu)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(edu, EDUCATION_ALLOWED_KEYS, p, issues);
+  validateUniqueId(edu.id, seenIds, p, issues);
+  for (const field of ['degree', 'institution', 'location', 'periodLabel'] as const) {
+    if (!isNonEmptyString(edu[field])) issues.push(`${p}.${field} is required`);
+  }
+  validateOptionalNonEmptyString(edu.fieldOfStudy, `${p}.fieldOfStudy`, issues);
+  validateOptionalDateString(edu.startDate, `${p}.startDate`, issues);
+  validateOptionalDateString(edu.endDate, `${p}.endDate`, issues);
+  validateOptionalNonEmptyString(edu.details, `${p}.details`, issues);
+  validateNonNegativeInt(edu.sortOrder, `${p}.sortOrder`, issues);
+}
+
+export function validateEducationItem(input: unknown): EducationItem {
+  const issues: string[] = [];
+  validateEducationItemEntry(
+    input,
+    {
+      path: 'education',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as EducationItem;
+}
+
+function validateCertificationItemEntry(
+  cert: unknown,
+  context: {
+    path: string;
+    seenIds: Set<string>;
+  },
+  issues: string[],
+): void {
+  const { path: p, seenIds } = context;
+  if (!isRecord(cert)) {
+    issues.push(`${p} must be an object`);
+    return;
+  }
+  assertAllowedKeys(cert, CERTIFICATION_ALLOWED_KEYS, p, issues);
+  validateUniqueId(cert.id, seenIds, p, issues);
+  for (const field of ['title', 'issuer', 'displayDate', 'focus'] as const) {
+    if (!isNonEmptyString(cert[field])) issues.push(`${p}.${field} is required`);
+  }
+  validateOptionalDateString(cert.issueDate, `${p}.issueDate`, issues);
+  if (cert.credentialUrl !== undefined && !isSafeUrl(cert.credentialUrl)) {
+    issues.push(`${p}.credentialUrl must be a safe https: URL`);
+  }
+  if (cert.media !== undefined) {
+    validateMediaRef(cert.media, `${p}.media`, issues);
+  }
+  validateNonNegativeInt(cert.sortOrder, `${p}.sortOrder`, issues);
+}
+
+export function validateCertificationItem(input: unknown): CertificationItem {
+  const issues: string[] = [];
+  validateCertificationItemEntry(
+    input,
+    {
+      path: 'certification',
+      seenIds: new Set<string>(),
+    },
+    issues,
+  );
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as CertificationItem;
 }
 
 function validateSectionConfig(value: unknown, issues: string[]): void {
@@ -929,26 +1178,11 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   } else {
     const seenExpIds = new Set<string>();
     input.experience.forEach((exp, idx) => {
-      const p = `experience[${idx}]`;
-      if (!isRecord(exp)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(exp, EXPERIENCE_ALLOWED_KEYS, p, issues);
-      validateUniqueId(exp.id, seenExpIds, p, issues);
-      for (const field of ['roleTitle', 'company', 'location', 'periodLabel', 'summary'] as const) {
-        if (!isNonEmptyString(exp[field])) issues.push(`${p}.${field} is required`);
-      }
-      validateOptionalNonEmptyString(exp.employmentType, `${p}.employmentType`, issues);
-      validateOptionalDateString(exp.startDate, `${p}.startDate`, issues);
-      validateOptionalDateString(exp.endDate, `${p}.endDate`, issues);
-      if (exp.isCurrent === true && exp.endDate !== undefined) {
-        issues.push(`${p}.endDate must be omitted when isCurrent is true`);
-      }
-      if (typeof exp.isCurrent !== 'boolean') issues.push(`${p}.isCurrent must be boolean`);
-      validateStringArray(exp.highlights, `${p}.highlights`, issues, { minLength: 1 });
-      validateStringArray(exp.stack, `${p}.stack`, issues, { minLength: 1 });
-      validateNonNegativeInt(exp.sortOrder, `${p}.sortOrder`, issues);
+      validateExperienceItemEntry(
+        exp,
+        { path: `experience[${idx}]`, seenIds: seenExpIds },
+        issues,
+      );
     });
   }
 
@@ -959,32 +1193,15 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
     const seenCategoryIds = new Set<string>();
     const seenSkillIds = new Set<string>();
     input.skillCategories.forEach((cat, idx) => {
-      const p = `skillCategories[${idx}]`;
-      if (!isRecord(cat)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(cat, SKILL_CATEGORY_ALLOWED_KEYS, p, issues);
-      validateUniqueId(cat.id, seenCategoryIds, p, issues);
-      if (!isNonEmptyString(cat.name)) issues.push(`${p}.name is required`);
-      if (!isNonEmptyString(cat.description)) issues.push(`${p}.description is required`);
-      validateNonNegativeInt(cat.sortOrder, `${p}.sortOrder`, issues);
-      if (!Array.isArray(cat.skills) || cat.skills.length === 0) {
-        issues.push(`${p}.skills must be non-empty`);
-      } else {
-        cat.skills.forEach((sk, sIdx) => {
-          const sp = `${p}.skills[${sIdx}]`;
-          if (!isRecord(sk)) {
-            issues.push(`${sp} must be an object`);
-            return;
-          }
-          assertAllowedKeys(sk, SKILL_ALLOWED_KEYS, sp, issues);
-          validateUniqueId(sk.id, seenSkillIds, sp, issues);
-          if (!isNonEmptyString(sk.name)) issues.push(`${sp}.name is required`);
-          validateOptionalNonEmptyString(sk.proficiencyLabel, `${sp}.proficiencyLabel`, issues);
-          validateNonNegativeInt(sk.sortOrder, `${sp}.sortOrder`, issues);
-        });
-      }
+      validateSkillCategoryItemEntry(
+        cat,
+        {
+          path: `skillCategories[${idx}]`,
+          seenCategoryIds,
+          seenSkillIds,
+        },
+        issues,
+      );
     });
   }
 
@@ -994,21 +1211,11 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   } else {
     const seenEduIds = new Set<string>();
     input.education.forEach((edu, idx) => {
-      const p = `education[${idx}]`;
-      if (!isRecord(edu)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(edu, EDUCATION_ALLOWED_KEYS, p, issues);
-      validateUniqueId(edu.id, seenEduIds, p, issues);
-      for (const field of ['degree', 'institution', 'location', 'periodLabel'] as const) {
-        if (!isNonEmptyString(edu[field])) issues.push(`${p}.${field} is required`);
-      }
-      validateOptionalNonEmptyString(edu.fieldOfStudy, `${p}.fieldOfStudy`, issues);
-      validateOptionalDateString(edu.startDate, `${p}.startDate`, issues);
-      validateOptionalDateString(edu.endDate, `${p}.endDate`, issues);
-      validateOptionalNonEmptyString(edu.details, `${p}.details`, issues);
-      validateNonNegativeInt(edu.sortOrder, `${p}.sortOrder`, issues);
+      validateEducationItemEntry(
+        edu,
+        { path: `education[${idx}]`, seenIds: seenEduIds },
+        issues,
+      );
     });
   }
 
@@ -1018,24 +1225,11 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   } else {
     const seenCertIds = new Set<string>();
     input.certifications.forEach((cert, idx) => {
-      const p = `certifications[${idx}]`;
-      if (!isRecord(cert)) {
-        issues.push(`${p} must be an object`);
-        return;
-      }
-      assertAllowedKeys(cert, CERTIFICATION_ALLOWED_KEYS, p, issues);
-      validateUniqueId(cert.id, seenCertIds, p, issues);
-      for (const field of ['title', 'issuer', 'displayDate', 'focus'] as const) {
-        if (!isNonEmptyString(cert[field])) issues.push(`${p}.${field} is required`);
-      }
-      validateOptionalDateString(cert.issueDate, `${p}.issueDate`, issues);
-      if (cert.credentialUrl !== undefined && !isSafeUrl(cert.credentialUrl)) {
-        issues.push(`${p}.credentialUrl must be a safe https: URL`);
-      }
-      if (cert.media !== undefined) {
-        validateMediaRef(cert.media, `${p}.media`, issues);
-      }
-      validateNonNegativeInt(cert.sortOrder, `${p}.sortOrder`, issues);
+      validateCertificationItemEntry(
+        cert,
+        { path: `certifications[${idx}]`, seenIds: seenCertIds },
+        issues,
+      );
     });
   }
 
@@ -1088,9 +1282,9 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   }
 
   // Social & contact links
-  for (const [key, allowMailto] of [
-    ['socialLinks', false],
-    ['contactLinks', true],
+  for (const [key, allowMailto, allowTel] of [
+    ['socialLinks', false, false],
+    ['contactLinks', true, true],
   ] as const) {
     const list = input[key];
     if (!Array.isArray(list)) {
@@ -1108,7 +1302,7 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
       validateUniqueId(link.id, seenLinkIds, p, issues);
       if (!isNonEmptyString(link.label)) issues.push(`${p}.label is required`);
       if (!isNonEmptyString(link.platform)) issues.push(`${p}.platform is required`);
-      if (!isSafeUrl(link.url, { allowMailto })) {
+      if (!isSafeUrl(link.url, { allowMailto, allowTel })) {
         issues.push(`${p}.url "${String(link.url)}" is unsafe or invalid`);
       }
       if (!isOneOf(link.iconKey, ICON_KEYS)) {
@@ -1138,4 +1332,284 @@ export function getOrderedEnabledSections(
   return [...config.sections]
     .filter((section) => section.enabled)
     .sort((a, b) => a.order - b.order);
+}
+
+// ---------------------------------------------------------------------------
+// Individual item validators for the five M8.4 content types.
+// These are used by the publish-portfolio Edge Function for pre-flight
+// validation before calling publish_content_item.
+// ---------------------------------------------------------------------------
+
+/**
+ * Validates a profile revision payload.
+ * Applies the same rules as the profile block inside validatePortfolioData().
+ * The id is NOT part of the revision payload for singleton types.
+ */
+export function validateProfileContent(input: unknown): ProfileContent {
+  const issues: string[] = [];
+  const p = 'profile';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, PROFILE_ALLOWED_KEYS, p, issues);
+
+  for (const field of [
+    'displayName',
+    'professionalTitle',
+    'headline',
+    'subheadline',
+    'resumeSummary',
+    'aboutHeading',
+    'locationLabel',
+  ] as const) {
+    if (!isNonEmptyString(input[field])) {
+      issues.push(`${p}.${field} is required`);
+    }
+  }
+
+  validateOptionalNonEmptyString(input.availabilityLabel, `${p}.availabilityLabel`, issues);
+
+  validateStringArray(input.aboutParagraphs, `${p}.aboutParagraphs`, issues, { minLength: 1 });
+
+  if (!Array.isArray(input.focusAreas)) {
+    issues.push(`${p}.focusAreas must be an array`);
+  } else {
+    const seenFocusIds = new Set<string>();
+    input.focusAreas.forEach((fa, idx) => {
+      const fp = `${p}.focusAreas[${idx}]`;
+      if (!isRecord(fa)) {
+        issues.push(`${fp} must be an object`);
+        return;
+      }
+      assertAllowedKeys(fa, FOCUS_AREA_ALLOWED_KEYS, fp, issues);
+      validateUniqueId(fa.id, seenFocusIds, fp, issues);
+      if (!isNonEmptyString(fa.area)) issues.push(`${fp}.area is required`);
+      if (!isNonEmptyString(fa.detail)) issues.push(`${fp}.detail is required`);
+    });
+  }
+
+  if (input.portrait !== undefined) {
+    validateMediaRef(input.portrait, `${p}.portrait`, issues);
+  }
+
+  if (!isRecord(input.cvAsset)) {
+    issues.push(`${p}.cvAsset must be an object`);
+  } else {
+    assertAllowedKeys(input.cvAsset, DOCUMENT_REF_ALLOWED_KEYS, `${p}.cvAsset`, issues);
+    if (!isNonEmptyString(input.cvAsset.id)) issues.push(`${p}.cvAsset.id is required`);
+    if (!isNonEmptyString(input.cvAsset.label)) issues.push(`${p}.cvAsset.label is required`);
+    if (
+      input.cvAsset.url !== undefined &&
+      !isSafeUrl(input.cvAsset.url, { allowRelative: true })
+    ) {
+      issues.push(`${p}.cvAsset.url must be a safe URL`);
+    }
+    if (
+      input.cvAsset.mimeType !== undefined &&
+      input.cvAsset.mimeType !== 'application/pdf'
+    ) {
+      issues.push(`${p}.cvAsset.mimeType must be "application/pdf" when provided`);
+    }
+    if (typeof input.cvAsset.generatedFallback !== 'boolean') {
+      issues.push(`${p}.cvAsset.generatedFallback must be boolean`);
+    }
+  }
+
+  if (!Array.isArray(input.heroCtas)) {
+    issues.push(`${p}.heroCtas must be an array`);
+  } else {
+    const seenCtaIds = new Set<string>();
+    input.heroCtas.forEach((cta, idx) => {
+      const cp = `${p}.heroCtas[${idx}]`;
+      if (!isRecord(cta)) {
+        issues.push(`${cp} must be an object`);
+        return;
+      }
+      assertAllowedKeys(cta, ACTION_LINK_ALLOWED_KEYS, cp, issues);
+      validateUniqueId(cta.id, seenCtaIds, cp, issues);
+      if (!isNonEmptyString(cta.label)) issues.push(`${cp}.label is required`);
+      if (!isOneOf(cta.destinationType, NAVIGATION_DESTINATION_TYPES)) {
+        issues.push(`${cp}.destinationType is invalid`);
+      } else if (
+        !isSafeUrl(cta.destination, {
+          allowAnchor: cta.destinationType === 'anchor',
+          allowRelative: cta.destinationType === 'internal',
+        })
+      ) {
+        issues.push(`${cp}.destination is unsafe or malformed`);
+      }
+      if (!isOneOf(cta.variant, ACTION_LINK_VARIANTS)) {
+        issues.push(`${cp}.variant must be "primary" or "secondary"`);
+      }
+      if (cta.openInNewTab !== undefined && typeof cta.openInNewTab !== 'boolean') {
+        issues.push(`${cp}.openInNewTab must be boolean when provided`);
+      }
+      if (typeof cta.enabled !== 'boolean') {
+        issues.push(`${cp}.enabled must be boolean`);
+      }
+    });
+  }
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as ProfileContent;
+}
+
+/**
+ * Validates a site_settings revision payload.
+ * Applies the same rules as the siteSettings block inside validatePortfolioData().
+ * The id is NOT part of the revision payload for singleton types.
+ */
+export function validateSiteSettings(input: unknown): SiteSettings {
+  const issues: string[] = [];
+  const p = 'site_settings';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, SITE_SETTINGS_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.siteName)) issues.push(`${p}.siteName is required`);
+  if (!isNonEmptyString(input.defaultSeoTitle)) {
+    issues.push(`${p}.defaultSeoTitle is required`);
+  }
+  if (!isNonEmptyString(input.defaultSeoDescription)) {
+    issues.push(`${p}.defaultSeoDescription is required`);
+  }
+  if (
+    input.canonicalBaseUrl !== undefined &&
+    !isSafeUrl(input.canonicalBaseUrl)
+  ) {
+    issues.push(`${p}.canonicalBaseUrl must be a safe https: URL`);
+  }
+  if (input.defaultSocialImage !== undefined) {
+    validateMediaRef(input.defaultSocialImage, `${p}.defaultSocialImage`, issues);
+  }
+  if (!isNonEmptyString(input.footerTagline)) {
+    issues.push(`${p}.footerTagline is required`);
+  }
+  if (!isNonEmptyString(input.copyrightOwner)) {
+    issues.push(`${p}.copyrightOwner is required`);
+  }
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as SiteSettings;
+}
+
+/**
+ * Validates a navigation_item revision payload combined with item-level id and sortOrder.
+ * Applies the same destination rules as the navigation block inside validatePortfolioData().
+ */
+export function validateNavigationItem(input: unknown): NavigationItem {
+  const issues: string[] = [];
+  const p = 'navigation_item';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, NAVIGATION_ITEM_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.id)) issues.push(`${p}.id is required`);
+  if (!isNonEmptyString(input.label)) issues.push(`${p}.label is required`);
+
+  if (!isOneOf(input.destinationType, NAVIGATION_DESTINATION_TYPES)) {
+    issues.push(`${p}.destinationType is invalid`);
+  } else {
+    const safe =
+      input.destinationType === 'anchor'
+        ? isSafeUrl(input.destination, { allowAnchor: true })
+        : input.destinationType === 'internal'
+          ? isSafeUrl(input.destination, { allowRelative: true })
+          : isSafeUrl(input.destination);
+    if (!safe) {
+      issues.push(
+        `${p}.destination "${String(input.destination)}" is invalid for ${String(input.destinationType)}`,
+      );
+    }
+  }
+
+  if (typeof input.openInNewTab !== 'boolean') issues.push(`${p}.openInNewTab must be boolean`);
+  validateNonNegativeInt(input.sortOrder, `${p}.sortOrder`, issues);
+  if (typeof input.enabled !== 'boolean') issues.push(`${p}.enabled must be boolean`);
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as NavigationItem;
+}
+
+/**
+ * Validates a social_link revision payload combined with item-level id and sortOrder.
+ * Accepts only safe HTTPS destinations; mailto: and tel: are not permitted for social links.
+ */
+export function validateSocialLink(input: unknown): ProfessionalLinkItem {
+  const issues: string[] = [];
+  const p = 'social_link';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, PROFESSIONAL_LINK_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.id)) issues.push(`${p}.id is required`);
+  if (!isNonEmptyString(input.label)) issues.push(`${p}.label is required`);
+  if (!isNonEmptyString(input.platform)) issues.push(`${p}.platform is required`);
+  if (!isSafeUrl(input.url)) {
+    issues.push(`${p}.url "${String(input.url)}" is unsafe or invalid`);
+  }
+  if (!isOneOf(input.iconKey, ICON_KEYS)) {
+    issues.push(`${p}.iconKey "${String(input.iconKey)}" is not allowlisted`);
+  }
+  validateNonNegativeInt(input.sortOrder, `${p}.sortOrder`, issues);
+  if (typeof input.enabled !== 'boolean') issues.push(`${p}.enabled must be boolean`);
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as ProfessionalLinkItem;
+}
+
+/**
+ * Validates a contact_link revision payload combined with item-level id and sortOrder.
+ * Permits mailto: and tel: in addition to safe HTTPS destinations.
+ */
+export function validateContactLink(input: unknown): ProfessionalLinkItem {
+  const issues: string[] = [];
+  const p = 'contact_link';
+
+  if (!isRecord(input)) {
+    throw new PortfolioValidationError([`${p} must be an object`]);
+  }
+
+  assertAllowedKeys(input, PROFESSIONAL_LINK_ALLOWED_KEYS, p, issues);
+
+  if (!isNonEmptyString(input.id)) issues.push(`${p}.id is required`);
+  if (!isNonEmptyString(input.label)) issues.push(`${p}.label is required`);
+  if (!isNonEmptyString(input.platform)) issues.push(`${p}.platform is required`);
+  if (!isSafeUrl(input.url, { allowMailto: true, allowTel: true })) {
+    issues.push(`${p}.url "${String(input.url)}" is unsafe or invalid`);
+  }
+  if (!isOneOf(input.iconKey, ICON_KEYS)) {
+    issues.push(`${p}.iconKey "${String(input.iconKey)}" is not allowlisted`);
+  }
+  validateNonNegativeInt(input.sortOrder, `${p}.sortOrder`, issues);
+  if (typeof input.enabled !== 'boolean') issues.push(`${p}.enabled must be boolean`);
+
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+
+  return input as unknown as ProfessionalLinkItem;
 }
