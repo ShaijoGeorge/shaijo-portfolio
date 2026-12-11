@@ -17,6 +17,7 @@ import {
   CertificationRevisionHistoryPanel,
   type CertificationRevisionsLoadState,
 } from '../components/certifications/CertificationRevisionHistoryPanel';
+import { ArchiveRestoreControl } from '../components/common/ArchiveRestoreControl';
 import { CmsShell } from '../components/layout/CmsShell';
 import { ProjectLifecycleBadges } from '../components/projects/ProjectStatusBadge';
 import { PublishWorkflowPanel } from '../components/projects/PublishWorkflowPanel';
@@ -666,11 +667,72 @@ export function CertificationsPage() {
                                 </button>
                               </div>
                             </div>
+
+                            {client && (
+                              <div className="mt-3 border-t border-border-light pt-3">
+                                <ArchiveRestoreControl
+                                  contentItemId={entry.item.id}
+                                  isArchived={Boolean(entry.item.archived_at)}
+                                  itemDescription={`${entry.displayTitle} certification`}
+                                  client={client}
+                                  onMutated={triggerReload}
+                                  onAuthInvalid={retryOwnerVerification}
+                                />
+                              </div>
+                            )}
                           </li>
                         );
                       })}
                     </ul>
                   </section>
+                )}
+
+                {/* Archived Certifications */}
+                {loadState.phase === 'ready' && allEntries.some((entry) => entry.item.archived_at) && (
+                  <details className="mt-6 rounded-xl border border-border-light bg-surface p-4">
+                    <summary className="cursor-pointer text-sm font-semibold text-ink-secondary">
+                      {allEntries.filter((entry) => entry.item.archived_at).length} archived
+                    </summary>
+                    <ul className="mt-4 space-y-3">
+                      {allEntries
+                        .filter((entry) => entry.item.archived_at)
+                        .map((entry) => (
+                          <li
+                            key={entry.item.id}
+                            className="rounded-lg border border-border-light bg-paper p-4 opacity-60"
+                          >
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="min-w-0 flex-1">
+                                <h3 className="font-display text-base font-bold text-ink-primary">
+                                  {entry.displayTitle}
+                                </h3>
+                                <p className="mt-1 text-sm text-ink-secondary">
+                                  {[entry.displayIssuer, entry.displayDateLabel, entry.displayFocus]
+                                    .filter(Boolean)
+                                    .join(' · ') || 'Missing issuer or date'}
+                                </p>
+                                <p className="mt-2 text-xs text-ink-tertiary">
+                                  Archived {formatActivityTimestamp(entry.item.archived_at || '')}
+                                </p>
+                              </div>
+                            </div>
+
+                            {client && (
+                              <div className="mt-3 border-t border-border-light pt-3">
+                                <ArchiveRestoreControl
+                                  contentItemId={entry.item.id}
+                                  isArchived={true}
+                                  itemDescription={`${entry.displayTitle} certification`}
+                                  client={client}
+                                  onMutated={triggerReload}
+                                  onAuthInvalid={retryOwnerVerification}
+                                />
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
                 )}
 
                 {selectedCertification && (

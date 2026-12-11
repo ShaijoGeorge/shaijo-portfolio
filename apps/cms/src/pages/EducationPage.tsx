@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { ArchiveRestoreControl } from '../components/common/ArchiveRestoreControl';
 import {
   EducationRevisionHistoryPanel,
   type EducationRevisionsLoadState,
@@ -637,11 +638,72 @@ export function EducationPage() {
                                 </button>
                               </div>
                             </div>
+
+                            {client && (
+                              <div className="mt-3 border-t border-border-light pt-3">
+                                <ArchiveRestoreControl
+                                  contentItemId={entry.item.id}
+                                  isArchived={Boolean(entry.item.archived_at)}
+                                  itemDescription={`${entry.displayDegree} from ${entry.displayInstitution}`}
+                                  client={client}
+                                  onMutated={triggerReload}
+                                  onAuthInvalid={retryOwnerVerification}
+                                />
+                              </div>
+                            )}
                           </li>
                         );
                       })}
                     </ul>
                   </section>
+                )}
+
+                {/* Archived Education Entries */}
+                {loadState.phase === 'ready' && allEntries.some((entry) => entry.item.archived_at) && (
+                  <details className="mt-6 rounded-xl border border-border-light bg-surface p-4">
+                    <summary className="cursor-pointer text-sm font-semibold text-ink-secondary">
+                      {allEntries.filter((entry) => entry.item.archived_at).length} archived
+                    </summary>
+                    <ul className="mt-4 space-y-3">
+                      {allEntries
+                        .filter((entry) => entry.item.archived_at)
+                        .map((entry) => (
+                          <li
+                            key={entry.item.id}
+                            className="rounded-lg border border-border-light bg-paper p-4 opacity-60"
+                          >
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="min-w-0 flex-1">
+                                <h3 className="font-display text-base font-bold text-ink-primary">
+                                  {entry.displayDegree}
+                                </h3>
+                                <p className="mt-1 text-sm text-ink-secondary">
+                                  {[entry.displayInstitution, entry.displayLocation, entry.displayPeriodLabel]
+                                    .filter(Boolean)
+                                    .join(' · ') || 'Missing institution or period details'}
+                                </p>
+                                <p className="mt-2 text-xs text-ink-tertiary">
+                                  Archived {formatActivityTimestamp(entry.item.archived_at || '')}
+                                </p>
+                              </div>
+                            </div>
+
+                            {client && (
+                              <div className="mt-3 border-t border-border-light pt-3">
+                                <ArchiveRestoreControl
+                                  contentItemId={entry.item.id}
+                                  isArchived={true}
+                                  itemDescription={`${entry.displayDegree} from ${entry.displayInstitution}`}
+                                  client={client}
+                                  onMutated={triggerReload}
+                                  onAuthInvalid={retryOwnerVerification}
+                                />
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
                 )}
 
                 {selectedEducation && (

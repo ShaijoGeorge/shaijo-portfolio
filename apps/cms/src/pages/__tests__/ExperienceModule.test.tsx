@@ -274,7 +274,7 @@ describe('Experience CMS module (M8.1)', () => {
     expect(queriedTables).toHaveLength(0);
   });
 
-  it('lists Experience entries, supports search/filter/revision inspection, and omits archive/delete actions', async () => {
+  it('lists Experience entries, supports search/filter/revision inspection, and provides archive controls for owner', async () => {
     const setup = makeExperienceHarnessOptions();
     const harness = createMockSupabaseHarness(setup.harnessOptions);
 
@@ -286,7 +286,10 @@ describe('Experience CMS module (M8.1)', () => {
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Software Engineer' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Systems Fellow' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /archive|delete/i })).not.toBeInTheDocument();
+
+    // Archive controls should be present for the authenticated owner.
+    const archiveButtons = screen.getAllByRole('button', { name: /archive/i });
+    expect(archiveButtons.length).toBeGreaterThan(0);
 
     // Filter to current role
     fireEvent.change(screen.getByLabelText(/role state/i), { target: { value: 'current' } });

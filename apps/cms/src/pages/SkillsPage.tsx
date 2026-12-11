@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { CmsShell } from '../components/layout/CmsShell';
+import { ArchiveRestoreControl } from '../components/common/ArchiveRestoreControl';
 import { ProjectLifecycleBadges } from '../components/projects/ProjectStatusBadge';
 import { PublishWorkflowPanel } from '../components/projects/PublishWorkflowPanel';
 import {
@@ -620,6 +621,18 @@ export function SkillsPage() {
                             </Link>
                           </div>
                         </div>
+                        {client && (
+                          <div className="mt-2 border-t border-border-light pt-2">
+                            <ArchiveRestoreControl
+                              contentItemId={cat.item.id}
+                              isArchived={Boolean(cat.item.archived_at)}
+                              itemDescription={cat.item.draft_slug ?? 'this skill category'}
+                              client={client}
+                              onMutated={triggerReload}
+                              onAuthInvalid={retryOwnerVerification}
+                            />
+                          </div>
+                        )}
 
                         <div className="space-y-1.5 border-t border-border-light pt-3 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-ink-tertiary">
@@ -878,6 +891,18 @@ export function SkillsPage() {
                             </Link>
                           </div>
                         </div>
+                        {client && (
+                          <div className="mt-2 border-t border-border-light pt-2">
+                            <ArchiveRestoreControl
+                              contentItemId={sk.item.id}
+                              isArchived={Boolean(sk.item.archived_at)}
+                              itemDescription={sk.displayName}
+                              client={client}
+                              onMutated={triggerReload}
+                              onAuthInvalid={retryOwnerVerification}
+                            />
+                          </div>
+                        )}
 
                         <div className="border-t border-border-light pt-2 font-mono-tech text-[11px] text-ink-tertiary">
                           Draft {sk.draftRevision ? `r${sk.draftRevision.revision_number}` : '—'} ·

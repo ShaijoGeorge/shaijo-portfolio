@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ExperienceRevisionHistoryPanel, type ExperienceRevisionsLoadState } from '../components/experience/ExperienceRevisionHistoryPanel';
 import { CmsShell } from '../components/layout/CmsShell';
+import { ArchiveRestoreControl } from '../components/common/ArchiveRestoreControl';
 import { ProjectLifecycleBadges } from '../components/projects/ProjectStatusBadge';
 import { PublishWorkflowPanel } from '../components/projects/PublishWorkflowPanel';
 import { useAuth } from '../hooks/useAuth';
@@ -678,6 +679,18 @@ export function ExperiencePage() {
                                 </button>
                               </div>
                             </div>
+                            {client && (
+                              <div className="mt-3 border-t border-border-light pt-3">
+                                <ArchiveRestoreControl
+                                  contentItemId={entry.item.id}
+                                  isArchived={Boolean(entry.item.archived_at)}
+                                  itemDescription={`${entry.displayRoleTitle} at ${entry.displayCompany}`}
+                                  client={client}
+                                  onMutated={triggerReload}
+                                  onAuthInvalid={retryOwnerVerification}
+                                />
+                              </div>
+                            )}
                           </li>
                         );
                       })}

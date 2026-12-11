@@ -377,7 +377,7 @@ describe('Skills & Skill Categories CMS module (M8.2)', () => {
     expect(queriedTables).toHaveLength(0);
   });
 
-  it('lists Categories & Skills, isolates historical revision memberships per revision, and omits archive/delete actions', async () => {
+  it('lists Categories & Skills, isolates historical revision memberships per revision, and provides archive controls for owner', async () => {
     const setup = makeSkillsHarnessOptions();
     const harness = createMockSupabaseHarness(setup.harnessOptions);
 
@@ -393,7 +393,10 @@ describe('Skills & Skill Categories CMS module (M8.2)', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Systems & Runtime' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /archive|delete/i })).not.toBeInTheDocument();
+
+    // Archive controls should be present for the authenticated owner.
+    const archiveButtons = screen.getAllByRole('button', { name: /archive/i });
+    expect(archiveButtons.length).toBeGreaterThan(0);
 
     // Inspect Category Revision History and switch between r2 (draft) and r1 (published)
     const inspectBtns = screen.getAllByRole('button', { name: /inspect revisions/i });
