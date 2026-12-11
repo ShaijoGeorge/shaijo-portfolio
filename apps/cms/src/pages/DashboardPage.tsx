@@ -74,6 +74,7 @@ const MEDIA_BADGE_LABELS: Readonly<Record<CmsMediaStatus, string>> = {
   promoting: 'Promoting',
   archived: 'Archived',
   pending_deletion: 'Pending deletion',
+  deleted: 'Deleted',
 };
 
 export function DashboardPage() {

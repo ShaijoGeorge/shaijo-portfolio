@@ -1,7 +1,10 @@
-import { MEDIA_STATUSES, type CmsMediaStatus } from './statusSummary';
+import { MEDIA_STATUS_LABELS, MEDIA_STATUSES, type CmsMediaStatus } from './statusSummary';
 
 export const STAGING_BUCKET_ID = 'portfolio-staging';
 export const MAX_STAGED_FILE_BYTES = 10 * 1024 * 1024;
+// Mirrors the 10-minute cleanup lease enforced by claim_media_cleanup.
+export const MEDIA_CLEANUP_LEASE_MS = 10 * 60 * 1000;
+export const MEDIA_DELETION_STATUSES = ['staged', 'public', 'archived'] as const;
 export const STAGED_MEDIA_MIME_TYPES = [
   'image/webp',
   'image/png',
@@ -26,6 +29,8 @@ export interface CmsMediaAsset {
   readonly promoted_at: string | null;
   readonly archived_at: string | null;
   readonly deletion_requested_at: string | null;
+  readonly cleanup_started_at: string | null;
+  readonly deleted_at: string | null;
   readonly verified_at?: string | null;
 }
 
@@ -112,4 +117,54 @@ export function normalizeOptionalMediaText(value: string): string | null {
 
 export function isKnownMediaStatus(value: string): value is CmsMediaStatus {
   return (MEDIA_STATUSES as readonly string[]).includes(value);
+}
+
+export type MediaDeletionBlockReason = 'status' | 'referenced';
+
+/**
+ * Client-side eligibility is advisory: the service-role RPC re-checks references
+ * under a row lock before accepting a deletion request. Never treat "not shown in
+ * published content" as proof that an asset is unused.
+ */
+export function getMediaDeletionBlockReason(
+  asset: Pick<CmsMediaAsset, 'status'>,
+  referenced: boolean,
+): MediaDeletionBlockReason | null {
+  if (!(MEDIA_DELETION_STATUSES as readonly string[]).includes(asset.status)) {
+    return 'status';
+  }
+  return referenced ? 'referenced' : null;
+}
+
+export function isMediaCleanupInProgress(
+  asset: Pick<CmsMediaAsset, 'status' | 'cleanup_started_at'>,
+  nowMs = Date.now(),
+): boolean {
+  if (asset.status !== 'pending_deletion' || !asset.cleanup_started_at) {
+    return false;
+  }
+  const startedMs = Date.parse(asset.cleanup_started_at);
+  return Number.isFinite(startedMs) && nowMs - startedMs < MEDIA_CLEANUP_LEASE_MS;
+}
+
+export function canCompleteMediaCleanup(
+  asset: Pick<CmsMediaAsset, 'status' | 'cleanup_started_at'>,
+  referenced: boolean,
+  nowMs = Date.now(),
+): boolean {
+  return asset.status === 'pending_deletion' && !referenced && !isMediaCleanupInProgress(asset, nowMs);
+}
+
+export function getMediaLifecycleLabel(
+  asset: Pick<CmsMediaAsset, 'status' | 'cleanup_started_at'>,
+  nowMs = Date.now(),
+): string {
+  if (isMediaCleanupInProgress(asset, nowMs)) {
+    return 'Cleanup in progress';
+  }
+  return isKnownMediaStatus(asset.status) ? MEDIA_STATUS_LABELS[asset.status] : 'Unknown status';
+}
+
+export function getMediaMetadataTrustLabel(asset: Pick<CmsMediaAsset, 'verified_at'>): 'Verified' | 'Reported' {
+  return asset.verified_at ? 'Verified' : 'Reported';
 }

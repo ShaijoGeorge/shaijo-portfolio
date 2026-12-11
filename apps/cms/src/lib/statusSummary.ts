@@ -42,6 +42,7 @@ export const MEDIA_STATUSES = [
   'promoting',
   'archived',
   'pending_deletion',
+  'deleted',
 ] as const;
 
 export type CmsMediaStatus = (typeof MEDIA_STATUSES)[number];
@@ -52,6 +53,7 @@ export const MEDIA_STATUS_LABELS: Readonly<Record<CmsMediaStatus, string>> = {
   promoting: 'Promotion in progress',
   archived: 'Archived',
   pending_deletion: 'Pending Deletion',
+  deleted: 'Deleted',
 };
 
 export const AUDIT_EVENT_TYPES = [

@@ -3,6 +3,7 @@ import { createMockSupabaseHarness } from '../../test/mockSupabaseClient';
 import {
   fetchMediaLibrary,
   MEDIA_LIBRARY_SELECT_COLUMNS,
+  MEDIA_REFERENCE_SELECT_COLUMNS,
   registerStagedMedia,
   updateStagedMediaMetadata,
 } from '../mediaLibraryQueries';
@@ -34,5 +35,51 @@ describe('mediaLibraryQueries', () => {
     });
     const result = await fetchMediaLibrary(harness.client);
     expect(result).toMatchObject({ ok: false, error: { kind: 'network_error' } });
+  });
+
+  it('derives reference eligibility from content_revision_media across every revision', async () => {
+    const requests: Array<{ table: string; columns: string }> = [];
+    const harness = createMockSupabaseHarness({
+      onTableQuery: (request) => {
+        requests.push({ table: request.table, columns: request.columns });
+        if (request.table === 'media_assets') {
+          return {
+            data: [
+              { id: 'asset-1', status: 'public' },
+              { id: 'asset-2', status: 'staged' },
+            ],
+            error: null,
+            count: 2,
+          };
+        }
+        if (request.table === 'content_revision_media') {
+          return { data: [{ media_asset_id: 'asset-1' }, { media_asset_id: 'asset-1' }], error: null, count: 2 };
+        }
+        return { data: [], error: null, count: 0 };
+      },
+    });
+
+    const result = await fetchMediaLibrary(harness.client);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect([...result.referencedAssetIds]).toEqual(['asset-1']);
+    expect(requests).toEqual([
+      { table: 'media_assets', columns: MEDIA_LIBRARY_SELECT_COLUMNS },
+      { table: 'content_revision_media', columns: MEDIA_REFERENCE_SELECT_COLUMNS },
+    ]);
+  });
+
+  it('withholds deletion eligibility when the reference query fails', async () => {
+    const harness = createMockSupabaseHarness({
+      onTableQuery: (request) =>
+        request.table === 'media_assets'
+          ? { data: [{ id: 'asset-1', status: 'public' }], error: null, count: 1 }
+          : { data: null, error: { message: 'permission denied' }, count: null },
+    });
+
+    const result = await fetchMediaLibrary(harness.client);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.message).toMatch(/reference eligibility could not be verified/i);
   });
 });

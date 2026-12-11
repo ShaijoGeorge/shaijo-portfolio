@@ -4,11 +4,71 @@ import type { CmsMediaAsset, StagedMediaMimeType } from './mediaLibrary';
 import type { CmsSupabaseClient } from './supabaseClient';
 
 export const MEDIA_LIBRARY_SELECT_COLUMNS =
-  'id, status, original_filename, mime_type, byte_size, width, height, default_alt_text, caption, created_at, promoted_at, archived_at, deletion_requested_at, verified_at';
+  'id, status, original_filename, mime_type, byte_size, width, height, default_alt_text, caption, created_at, promoted_at, archived_at, deletion_requested_at, cleanup_started_at, deleted_at, verified_at';
+
+export const MEDIA_REFERENCE_SELECT_COLUMNS = 'media_asset_id';
+const MEDIA_REFERENCE_CHUNK_SIZE = 100;
 
 export type MediaLibraryResult =
-  | { readonly ok: true; readonly assets: readonly CmsMediaAsset[]; readonly loadedAt: string }
+  | {
+      readonly ok: true;
+      readonly assets: readonly CmsMediaAsset[];
+      readonly referencedAssetIds: ReadonlySet<string>;
+      readonly loadedAt: string;
+    }
   | { readonly ok: false; readonly error: CmsDashboardQueryError };
+
+interface MediaReferenceRow {
+  readonly media_asset_id: string;
+}
+
+async function fetchReferencedMediaAssetIds(
+  client: CmsSupabaseClient,
+  assetIds: readonly string[],
+): Promise<
+  | { readonly ok: true; readonly referencedAssetIds: ReadonlySet<string> }
+  | { readonly ok: false; readonly error: CmsDashboardQueryError }
+> {
+  const referencedAssetIds = new Set<string>();
+
+  for (let offset = 0; offset < assetIds.length; offset += MEDIA_REFERENCE_CHUNK_SIZE) {
+    const chunk = assetIds.slice(offset, offset + MEDIA_REFERENCE_CHUNK_SIZE);
+    const result = await fetchAllPaginatedRows<MediaReferenceRow>(
+      async (from, to) =>
+        await client
+          .from('content_revision_media')
+          .select(MEDIA_REFERENCE_SELECT_COLUMNS, { count: 'exact' })
+          .in('media_asset_id', chunk)
+          .order('media_asset_id', { ascending: true })
+          .order('revision_id', { ascending: true })
+          .order('usage_role', { ascending: true })
+          .range(from, to),
+      'Media references',
+    );
+
+    if (!result.ok) {
+      if (result.error.kind === 'auth_invalid') {
+        return result;
+      }
+      return {
+        ok: false,
+        error: {
+          kind: result.error.kind,
+          message:
+            'Media reference eligibility could not be verified. Deletion controls stay unavailable until the library reloads successfully.',
+        },
+      };
+    }
+
+    for (const row of result.rows) {
+      if (typeof row.media_asset_id === 'string' && chunk.includes(row.media_asset_id)) {
+        referencedAssetIds.add(row.media_asset_id);
+      }
+    }
+  }
+
+  return { ok: true, referencedAssetIds };
+}
 
 export interface RegisterStagedMediaInput {
   readonly originalFilename: string;
@@ -41,7 +101,21 @@ export async function fetchMediaLibrary(client: CmsSupabaseClient): Promise<Medi
     if (!result.ok) {
       return result;
     }
-    return { ok: true, assets: result.rows, loadedAt: new Date().toISOString() };
+
+    const references = await fetchReferencedMediaAssetIds(
+      client,
+      result.rows.map((asset) => asset.id),
+    );
+    if (!references.ok) {
+      return references;
+    }
+
+    return {
+      ok: true,
+      assets: result.rows,
+      referencedAssetIds: references.referencedAssetIds,
+      loadedAt: new Date().toISOString(),
+    };
   } catch (error) {
     return { ok: false, error: classifyDashboardQueryError(error) };
   }
@@ -87,6 +161,8 @@ export async function registerStagedMedia(
         promoted_at: null,
         archived_at: null,
         deletion_requested_at: null,
+        cleanup_started_at: null,
+        deleted_at: null,
         verified_at: null,
       },
     };
