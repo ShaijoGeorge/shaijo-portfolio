@@ -1614,7 +1614,7 @@ describe('publish-portfolio Edge Function handler', () => {
     expect(badTelHarness.rpcCalls.some((c) => c.fn === 'publish_content_item')).toBe(false);
   });
 
-  it('returns 404 for unsupported content types (e.g. article, section_configuration)', async () => {
+  it('returns 404 for unsupported content types (e.g. article)', async () => {
     const unsupportedHarness = createTestHarness({
       itemRow: {
         id: PROJECT_ID,
@@ -1682,6 +1682,230 @@ describe('publish-portfolio Edge Function handler', () => {
         `${contentType}: publish_content_item must not be called on stale revision`,
       ).toBe(false);
     }
+  });
+
+  it('validates and publishes section_configuration content type', async () => {
+    const SECTION_CONFIG_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa3';
+    const SECTION_CONFIG_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbaaa3';
+
+    const validSectionConfig = {
+      sections: [
+        { key: 'hero', enabled: true, order: 0, layoutVariant: 'split' },
+        { key: 'projects', enabled: true, order: 1, layoutVariant: 'featured-plates-and-ledger' },
+        { key: 'experience', enabled: true, order: 2, layoutVariant: 'timeline' },
+        { key: 'about', enabled: true, order: 3, layoutVariant: 'editorial' },
+        { key: 'skills', enabled: true, order: 4, layoutVariant: 'three-column' },
+        { key: 'education', enabled: true, order: 5, layoutVariant: 'split-card' },
+        { key: 'certifications', enabled: true, order: 6, layoutVariant: 'two-column' },
+        { key: 'writing', enabled: false, order: 7, layoutVariant: 'expandable-list' },
+        { key: 'contact', enabled: true, order: 8, layoutVariant: 'direct-links' },
+      ],
+      theme: {
+        preset: 'daylight-dossier',
+        typography: 'dossier-sans',
+        tokens: {
+          accent: '#1a4bff',
+          accentHover: '#1138cc',
+          paper: '#f4f6f9',
+          stone: '#eaecef',
+          surface: '#ffffff',
+          prussian: '#0b1f4d',
+          textPrimary: '#0d1321',
+          textInverse: '#f4f6f9',
+        },
+      },
+      projectPresentation: {
+        cardVariant: 'alternating-plate',
+        caseStudyVariant: 'full-page',
+      },
+    };
+
+    const sectionConfigHarness = createTestHarness({
+      itemRow: {
+        id: SECTION_CONFIG_ID,
+        content_type: 'section_configuration',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SECTION_CONFIG_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: SECTION_CONFIG_REV_ID,
+        schema_version: 1,
+        payload: validSectionConfig,
+      },
+    });
+
+    const res = await sectionConfigHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: SECTION_CONFIG_ID,
+        expectedRevisionId: SECTION_CONFIG_REV_ID,
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as PublishWorkflowResult;
+    expect(body.overallStatus).toBe('complete');
+    expect(body.stages.database.status).toBe('committed');
+    expect(sectionConfigHarness.rpcCalls.some(c => c.fn === 'publish_content_item')).toBe(true);
+  });
+
+  it('rejects invalid section_configuration with malformed theme tokens', async () => {
+    const SECTION_CONFIG_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa3';
+    const SECTION_CONFIG_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbaaa3';
+
+    const invalidSectionConfig = {
+      sections: [
+        { key: 'hero', enabled: true, order: 0, layoutVariant: 'split' },
+      ],
+      theme: {
+        preset: 'daylight-dossier',
+        typography: 'dossier-sans',
+        tokens: {
+          accent: 'blue', // Invalid: not a hex color
+          accentHover: '#1138cc',
+          paper: '#f4f6f9',
+          stone: '#eaecef',
+          surface: '#ffffff',
+          prussian: '#0b1f4d',
+          textPrimary: '#0d1321',
+          textInverse: '#f4f6f9',
+        },
+      },
+      projectPresentation: {
+        cardVariant: 'alternating-plate',
+        caseStudyVariant: 'full-page',
+      },
+    };
+
+    const invalidHarness = createTestHarness({
+      itemRow: {
+        id: SECTION_CONFIG_ID,
+        content_type: 'section_configuration',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SECTION_CONFIG_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: SECTION_CONFIG_REV_ID,
+        schema_version: 1,
+        payload: invalidSectionConfig,
+      },
+    });
+
+    const res = await invalidHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: SECTION_CONFIG_ID,
+        expectedRevisionId: SECTION_CONFIG_REV_ID,
+      }),
+    );
+
+    expect(res.status).toBe(422); // Validation failed
+    const body = (await res.json()) as PublishWorkflowResult;
+    expect(body.overallStatus).toBe('validation_failed');
+    expect(body.issues).toContain('sectionConfiguration.theme.tokens.accent must be a 6-digit hex color');
+    expect(invalidHarness.rpcCalls.some(c => c.fn === 'publish_content_item')).toBe(false);
+  });
+
+  it('rejects section_configuration with duplicate section keys', async () => {
+    const SECTION_CONFIG_ID = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa3';
+    const SECTION_CONFIG_REV_ID = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbaaa3';
+
+    const duplicateSectionConfig = {
+      sections: [
+        { key: 'hero', enabled: true, order: 0, layoutVariant: 'split' },
+        { key: 'hero', enabled: true, order: 1, layoutVariant: 'centered' }, // Duplicate key
+      ],
+      theme: {
+        preset: 'daylight-dossier',
+        typography: 'dossier-sans',
+        tokens: {
+          accent: '#1a4bff',
+          accentHover: '#1138cc',
+          paper: '#f4f6f9',
+          stone: '#eaecef',
+          surface: '#ffffff',
+          prussian: '#0b1f4d',
+          textPrimary: '#0d1321',
+          textInverse: '#f4f6f9',
+        },
+      },
+      projectPresentation: {
+        cardVariant: 'alternating-plate',
+        caseStudyVariant: 'full-page',
+      },
+    };
+
+    const duplicateHarness = createTestHarness({
+      itemRow: {
+        id: SECTION_CONFIG_ID,
+        content_type: 'section_configuration',
+        archived_at: null,
+        draft_slug: null,
+        draft_sort_order: 0,
+        draft_is_enabled: true,
+        draft_revision_id: SECTION_CONFIG_REV_ID,
+        published_revision_id: null,
+        published_slug: null,
+        published_is_enabled: false,
+      },
+      revRow: {
+        id: SECTION_CONFIG_REV_ID,
+        schema_version: 1,
+        payload: duplicateSectionConfig,
+      },
+    });
+
+    const res = await duplicateHarness.handler(
+      makeRequest({
+        action: 'publish',
+        contentItemId: SECTION_CONFIG_ID,
+        expectedRevisionId: SECTION_CONFIG_REV_ID,
+      }),
+    );
+
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as PublishWorkflowResult;
+    expect(body.overallStatus).toBe('validation_failed');
+    expect(body.issues).toContain('sectionConfiguration.sections[1].key "hero" is duplicated');
+    expect(duplicateHarness.rpcCalls.some(c => c.fn === 'publish_content_item')).toBe(false);
+  });
+
+  it('reconciles snapshot including section_configuration when present in published rows', async () => {
+    // section_configuration is already included in baseRows by makePublishedRpcFixtures.
+    // This test verifies that it flows through reconcile correctly.
+    // We only need to provide a project since section_configuration is a singleton.
+    const reconcileHarness = createTestHarness({
+      publishedContentRows: [
+        {
+          id: PROJECT_ID,
+          content_type: 'project',
+          slug: 'snapshot-engine',
+          sort_order: 0,
+          schema_version: 1,
+          payload: makeValidProjectPayload(),
+          published_at: '2026-12-10T10:00:00Z',
+        },
+      ],
+    });
+
+    const res = await reconcileHarness.handler(makeRequest({ action: 'reconcile' }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as PublishWorkflowResult;
+    expect(body.overallStatus).toBe('complete');
+    expect(body.stages.snapshotBuild.status).toBe('built');
+    expect(reconcileHarness.rpcCalls.some(c => c.fn === 'get_published_content')).toBe(true);
   });
 
   it('reconciles snapshot including M8.4 content types when they are present in published rows', async () => {

@@ -85,7 +85,7 @@ export function FeaturedProjectPlate({
               destination={getProjectHref(project.slug)}
               renderInternalLink={renderInternalLink}
               onNavigateInternal={onNavigateInternal}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--bg-prussian)] px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-[var(--accent-blue)]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--bg-prussian)] px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-[var(--accent-blue)] [--focus-ring:#ffffff]"
             >
               <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Inspect Case Study</span>

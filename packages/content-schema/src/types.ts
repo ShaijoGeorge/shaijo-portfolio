@@ -273,6 +273,7 @@ export interface ThemeTokens {
   surface: string;
   prussian: string;
   textPrimary: string;
+  textInverse?: string;
 }
 
 export interface ThemeConfiguration {
@@ -325,6 +326,7 @@ export const DEFAULT_THEME_CONFIGURATION: ThemeConfiguration = {
     surface: '#ffffff',
     prussian: '#0b1f4d',
     textPrimary: '#0d1321',
+    textInverse: '#f4f6f9',
   },
 };
 

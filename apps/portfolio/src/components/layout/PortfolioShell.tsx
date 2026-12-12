@@ -18,6 +18,7 @@ interface AllowedThemeCssProperties extends CSSProperties {
   '--bg-surface': string;
   '--bg-prussian': string;
   '--ink-primary': string;
+  '--ink-on-dark': string;
   '--accent-blue': string;
   '--accent-blue-hover': string;
 }
@@ -29,6 +30,7 @@ function buildThemeStyle(tokens: ThemeTokens): AllowedThemeCssProperties {
     '--bg-surface': tokens.surface,
     '--bg-prussian': tokens.prussian,
     '--ink-primary': tokens.textPrimary,
+    '--ink-on-dark': tokens.textInverse ?? tokens.paper,
     '--accent-blue': tokens.accent,
     '--accent-blue-hover': tokens.accentHover,
   };

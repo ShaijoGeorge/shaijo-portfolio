@@ -29,6 +29,7 @@ import { SkillEditorPage } from './pages/SkillEditorPage';
 import { SkillPreviewPage } from './pages/SkillPreviewPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { AppearancePage } from './pages/AppearancePage';
 import { SettingsNavigationPage } from './pages/SettingsNavigationPage';
 import { SettingsNavigationPreviewPage } from './pages/SettingsNavigationPreviewPage';
 import { SettingsNavigationHistoryPage } from './pages/SettingsNavigationHistoryPage';
@@ -93,6 +94,7 @@ export function CmsRoutes() {
         <Route path="/certifications/:certificationId/edit" element={<CertificationEditorPage />} />
         <Route path="/certifications/:certificationId/preview" element={<CertificationPreviewPage />} />
         <Route path="/media" element={<MediaLibraryPage />} />
+        <Route path="/appearance" element={<AppearancePage />} />
         <Route path="/settings" element={<SettingsNavigationPage />} />
         <Route path="/navigation" element={<SettingsNavigationPage />} />
         <Route path="/content/:contentType/:contentItemId/preview" element={<SettingsNavigationPreviewPage />} />

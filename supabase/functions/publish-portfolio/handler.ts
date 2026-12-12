@@ -12,6 +12,7 @@ import {
   validateNavigationItem,
   validateProfileContent,
   validateProjectItem,
+  validateSectionConfiguration,
   validateSiteSettings,
   validateSkillCategoryItem,
   validateSkillItem,
@@ -226,6 +227,7 @@ const PUBLISHABLE_CONTENT_TYPES = new Set([
   'navigation_item',
   'social_link',
   'contact_link',
+  'section_configuration',
 ] as const);
 type PublishableContentType =
   | 'project'
@@ -238,7 +240,8 @@ type PublishableContentType =
   | 'site_settings'
   | 'navigation_item'
   | 'social_link'
-  | 'contact_link';
+  | 'contact_link'
+  | 'section_configuration';
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -1041,6 +1044,9 @@ export function createPublishPortfolioHandler(
           } else if (targetContentType === 'site_settings') {
             // Singleton: id is not stored in the revision payload, only the content shape.
             validateSiteSettings(cleanPayload);
+          } else if (targetContentType === 'section_configuration') {
+            // Singleton: validate theme and section configuration
+            validateSectionConfiguration(cleanPayload);
           } else if (targetContentType === 'navigation_item') {
             validateNavigationItem({
               ...cleanPayload,

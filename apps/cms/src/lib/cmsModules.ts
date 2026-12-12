@@ -106,7 +106,7 @@ export const CMS_MODULES: readonly CmsModuleDefinition[] = [
     group: 'studio',
     shortDescription: 'Homepage section ordering, layout variants, and validated theme presets.',
     plannedMilestone: 'M9',
-    plannedSummary: 'Planned in M9 (Section visibility/order manager, layout variants, and contrast-validated theme tokens).',
+    plannedSummary: 'Active in M9.4.2: section visibility, ordering, and layout-variant configuration; contrast-validated theme token editing; project presentation variants; draft saving with optimistic concurrency; publish workflow integration; and revision history.',
     relatedContentTypes: ['section_configuration'],
   },
   {
@@ -145,6 +145,7 @@ export const CMS_PLACEHOLDER_MODULES: readonly CmsModuleDefinition[] = CMS_MODUL
     mod.key !== 'education' &&
     mod.key !== 'certifications' &&
     mod.key !== 'media' &&
+    mod.key !== 'appearance' &&
     mod.key !== 'navigation' &&
     mod.key !== 'settings',
 );

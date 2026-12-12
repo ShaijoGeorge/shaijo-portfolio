@@ -147,7 +147,7 @@ export function ProjectsSection({ data, config }: ProjectsSectionProps) {
                       aria-pressed={active}
                       className={`min-h-11 cursor-pointer rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors ${
                         active
-                          ? 'border-[var(--bg-prussian)] bg-[var(--bg-prussian)] text-white'
+                          ? 'border-[var(--bg-prussian)] bg-[var(--bg-prussian)] text-white [--focus-ring:#ffffff]'
                           : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)]'
                       }`}
                     >
