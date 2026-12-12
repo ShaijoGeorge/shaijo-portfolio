@@ -8,7 +8,7 @@ export function Footer({ siteSettings }: FooterProps) {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="no-print border-t border-[var(--border-dark)] bg-[var(--bg-prussian-deep)] py-8 text-[var(--ink-on-dark-muted)]">
+    <footer className="no-print border-t border-[var(--border-dark)] bg-[var(--bg-prussian-deep)] py-8 text-[var(--ink-on-dark-muted)] [--focus-ring:#ffffff]">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
           <span className="font-display text-sm font-semibold text-[var(--ink-on-dark)]">

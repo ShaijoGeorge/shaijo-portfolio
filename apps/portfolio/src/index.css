@@ -110,7 +110,18 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-blue);
+    /* Adaptive focus ring via CSS custom property.
+       Default (light surfaces): accent-blue outline — 5.55:1 on paper, 6.01:1 on white.
+       Dark elements set --focus-ring to #ffffff locally (via .drafting-grid-dark or
+       inline [--focus-ring:#ffffff]) — 15.94:1 on prussian, 13.66:1 on prussian-elevated.
+       SC 1.4.11 Non-text Contrast (AA): focus indicator boundary needs 3:1 against
+       each adjacent colour (inner element bg and outer surrounding bg).
+       SC 2.4.7 Focus Visible (AA): keyboard focus indicator must be visible.
+       SC 2.4.11 Focus Not Obscured (Minimum) (AA): focused element must not be entirely
+       hidden by author-created sticky/fixed content — no sticky content obscures the
+       focused element viewport position on this page.
+       SC 2.4.13 Focus Appearance (AAA): not claimed. */
+    outline: 3px solid var(--focus-ring, var(--accent-blue));
     outline-offset: 3px;
   }
 
@@ -121,6 +132,16 @@
 
 .font-display {
   font-family: var(--font-display);
+}
+
+/* Dark-section focus ring override.
+   .drafting-grid-dark is applied to every prussian-background section (About, Contact, Footer).
+   Within these sections --focus-ring is #ffffff (15.94:1 on prussian, 13.66:1 on prussian-elevated),
+   satisfying SC 1.4.11 Non-text Contrast (AA) for keyboard focus on dark surfaces.
+   Individual components that use a prussian background inside a light section also set
+   [--focus-ring:#ffffff] inline on the interactive element to satisfy SC 1.4.11 there. */
+.drafting-grid-dark {
+  --focus-ring: #ffffff;
 }
 
 .font-mono-tech {

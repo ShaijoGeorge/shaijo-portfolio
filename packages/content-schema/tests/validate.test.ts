@@ -356,6 +356,12 @@ describe('validatePortfolioData', () => {
     expect(() => validatePortfolioData(badPreset)).toThrowError(/preset/);
   });
 
+  it('accepts theme tokens without textInverse for backward compatibility', () => {
+    const legacyConfig = cloneMockData();
+    delete legacyConfig.sectionConfiguration.theme.tokens.textInverse;
+    expect(() => validatePortfolioData(legacyConfig)).not.toThrow();
+  });
+
   it('rejects unknown and CMS-internal properties at root and nested levels', () => {
     for (const key of [
       'internalNotes',

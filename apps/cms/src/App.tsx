@@ -17,6 +17,7 @@ import { ExperienceEditorPage } from './pages/ExperienceEditorPage';
 import { ExperiencePage } from './pages/ExperiencePage';
 import { ExperiencePreviewPage } from './pages/ExperiencePreviewPage';
 import { LoginPage } from './pages/LoginPage';
+import { MediaLibraryPage } from './pages/MediaLibraryPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProjectEditorPage } from './pages/ProjectEditorPage';
@@ -28,6 +29,7 @@ import { SkillEditorPage } from './pages/SkillEditorPage';
 import { SkillPreviewPage } from './pages/SkillPreviewPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { AppearancePage } from './pages/AppearancePage';
 import { SettingsNavigationPage } from './pages/SettingsNavigationPage';
 import { SettingsNavigationPreviewPage } from './pages/SettingsNavigationPreviewPage';
 import { SettingsNavigationHistoryPage } from './pages/SettingsNavigationHistoryPage';
@@ -91,6 +93,8 @@ export function CmsRoutes() {
         <Route path="/certifications/new" element={<CertificationEditorPage />} />
         <Route path="/certifications/:certificationId/edit" element={<CertificationEditorPage />} />
         <Route path="/certifications/:certificationId/preview" element={<CertificationPreviewPage />} />
+        <Route path="/media" element={<MediaLibraryPage />} />
+        <Route path="/appearance" element={<AppearancePage />} />
         <Route path="/settings" element={<SettingsNavigationPage />} />
         <Route path="/navigation" element={<SettingsNavigationPage />} />
         <Route path="/content/:contentType/:contentItemId/preview" element={<SettingsNavigationPreviewPage />} />

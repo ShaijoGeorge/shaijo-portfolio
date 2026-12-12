@@ -44,6 +44,7 @@ export interface PublishWorkflowPanelProps {
     | 'navigation_item'
     | 'social_link'
     | 'contact_link'
+    | 'section_configuration'
     | 'workspace';
   readonly client: CmsSupabaseClient;
   readonly itemTitle?: string;
@@ -119,7 +120,7 @@ function stageBadgeClass(ok: boolean, status?: string): string {
 }
 
 const ENTITY_MODE_LABELS: Record<
-  'project' | 'experience' | 'skill' | 'skill_category' | 'education' | 'certification' | 'profile' | 'site_settings' | 'navigation_item' | 'social_link' | 'contact_link',
+  'project' | 'experience' | 'skill' | 'skill_category' | 'education' | 'certification' | 'profile' | 'site_settings' | 'navigation_item' | 'social_link' | 'contact_link' | 'section_configuration',
   string
 > = {
   project: 'Project',
@@ -133,6 +134,7 @@ const ENTITY_MODE_LABELS: Record<
   navigation_item: 'Navigation Item',
   social_link: 'Social Link',
   contact_link: 'Contact Link',
+  section_configuration: 'Appearance',
 };
 
 function deployStateLabel(status: PortfolioPublishStateRecord['last_deploy_status']): string {

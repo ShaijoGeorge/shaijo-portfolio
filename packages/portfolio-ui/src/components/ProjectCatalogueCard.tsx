@@ -76,7 +76,7 @@ export function ProjectCatalogueCard({
                 destination={getProjectHref(project.slug)}
                 renderInternalLink={renderInternalLink}
                 onNavigateInternal={onNavigateInternal}
-                className="inline-flex min-h-11 items-center rounded-md bg-[var(--bg-prussian)] px-3.5 py-2 text-xs font-semibold text-white no-underline transition-colors hover:bg-[var(--accent-blue)]"
+                className="inline-flex min-h-11 items-center rounded-md bg-[var(--bg-prussian)] px-3.5 py-2 text-xs font-semibold text-white no-underline transition-colors hover:bg-[var(--accent-blue)] [--focus-ring:#ffffff]"
               >
                 <span>Case Study</span>
               </SafeActionLink>

@@ -152,7 +152,7 @@ export function Navbar({
                 showExternalIndicator={item.destinationType === 'external'}
                 className={
                   isContact
-                    ? 'inline-flex min-h-9 shrink-0 whitespace-nowrap items-center rounded-md bg-[var(--bg-prussian)] px-4 py-1.5 text-sm font-semibold text-[var(--ink-on-dark)] no-underline transition-colors hover:bg-[var(--accent-blue)]'
+                    ? 'inline-flex min-h-9 shrink-0 whitespace-nowrap items-center rounded-md bg-[var(--bg-prussian)] px-4 py-1.5 text-sm font-semibold text-[var(--ink-on-dark)] no-underline transition-colors hover:bg-[var(--accent-blue)] focus-visible:outline-2 focus-visible:outline-white focus-visible:[outline-offset:-4px]'
                     : 'whitespace-nowrap text-sm font-medium text-[var(--ink-secondary)] no-underline transition-colors hover:text-[var(--ink-primary)]'
                 }
               >
@@ -243,7 +243,7 @@ export function Navbar({
                   onClick={() => closeMenu({ restoreFocus: false })}
                   className={
                     isContact
-                      ? 'inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--bg-prussian)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-on-dark)] no-underline transition-colors hover:bg-[var(--accent-blue)]'
+                      ? 'inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--bg-prussian)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-on-dark)] no-underline transition-colors hover:bg-[var(--accent-blue)] focus-visible:outline-2 focus-visible:outline-white focus-visible:[outline-offset:-4px]'
                       : 'inline-flex min-h-11 items-center rounded-md px-3 py-2.5 text-base font-medium text-[var(--ink-primary)] no-underline hover:bg-[var(--bg-paper)]'
                   }
                 >

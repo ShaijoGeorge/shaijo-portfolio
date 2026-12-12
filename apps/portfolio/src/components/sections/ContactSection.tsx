@@ -54,7 +54,7 @@ export function ContactSection({ data, config }: ContactSectionProps) {
                       destination={link.url}
                       openInNewTab
                       showExternalIndicator
-                      className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[var(--border-dark)] bg-[var(--bg-prussian-elevated)] px-4 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:border-white/50 hover:bg-[var(--accent-blue)]"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/40 bg-[var(--bg-prussian-elevated)] px-4 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:border-white/50 hover:bg-[var(--accent-blue)]"
                     >
                       <PortfolioIcon iconKey={link.iconKey} />
                       <span>{link.label}</span>

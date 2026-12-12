@@ -267,6 +267,7 @@ const THEME_TOKEN_KEYS = [
   'surface',
   'prussian',
   'textPrimary',
+  'textInverse',
 ] as const;
 
 const PROJECT_PRESENTATION_ALLOWED_KEYS = ['cardVariant', 'caseStudyVariant'] as const;
@@ -845,7 +846,7 @@ export function validateCertificationItem(input: unknown): CertificationItem {
   return input as CertificationItem;
 }
 
-function validateSectionConfig(value: unknown, issues: string[]): void {
+export function validateSectionConfig(value: unknown, issues: string[]): void {
   if (!isRecord(value)) {
     issues.push('sectionConfiguration must be an object');
     return;
@@ -907,7 +908,12 @@ function validateSectionConfig(value: unknown, issues: string[]): void {
         issues,
       );
       for (const tokenKey of THEME_TOKEN_KEYS) {
-        if (!isValidHexColor(value.theme.tokens[tokenKey])) {
+        const tokenValue = value.theme.tokens[tokenKey];
+        // textInverse is optional for backward compatibility
+        if (tokenKey === 'textInverse' && tokenValue === undefined) {
+          continue;
+        }
+        if (!isValidHexColor(tokenValue)) {
           issues.push(
             `sectionConfiguration.theme.tokens.${tokenKey} must be a 6-digit hex color`,
           );
@@ -1324,6 +1330,15 @@ export function validatePortfolioData(input: unknown): PublishedPortfolioData {
   }
 
   return input as unknown as PublishedPortfolioData;
+}
+
+export function validateSectionConfiguration(input: unknown): SectionConfiguration {
+  const issues: string[] = [];
+  validateSectionConfig(input, issues);
+  if (issues.length > 0) {
+    throw new PortfolioValidationError(issues);
+  }
+  return input as unknown as SectionConfiguration;
 }
 
 export function getOrderedEnabledSections(

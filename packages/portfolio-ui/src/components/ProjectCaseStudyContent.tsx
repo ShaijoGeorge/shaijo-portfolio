@@ -60,7 +60,7 @@ export function ProjectCaseStudyContent({
                 destination={project.repositoryUrl}
                 openInNewTab
                 showExternalIndicator
-                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--bg-prussian)] px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-[var(--accent-blue)]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--bg-prussian)] px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-[var(--accent-blue)] [--focus-ring:#ffffff]"
               >
                 <FolderGit2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>View Source on GitHub</span>
